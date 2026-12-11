@@ -1,0 +1,314 @@
+/* ── Global ─────────────────────────────────────────────────────────────── */
+Screen {
+    background: #0d1117;
+    color: #c9d1d9;
+}
+
+/* ── Banner ─────────────────────────────────────────────────────────────── */
+#banner-container {
+    height: 10;
+    background: #0d1117;
+    border-bottom: solid #21262d;
+    layout: horizontal;
+}
+
+#banner-art {
+    color: #58a6ff;
+    text-style: bold;
+    padding: 1 2 0 2;
+    width: 1fr;
+}
+
+#byline {
+    width: auto;
+    min-width: 16;
+    color: #484f58;
+    padding: 1 2 0 0;
+    text-align: right;
+    text-style: dim;
+    align: right bottom;
+}
+
+/* ── Claude-running warning ─────────────────────────────────────────────── */
+#warning-bar {
+    height: 1;
+    background: #3d1f00;
+    color: #f0883e;
+    text-align: center;
+    text-style: bold;
+    display: none;
+}
+
+#warning-bar.visible {
+    display: block;
+}
+
+/* ── Main layout ────────────────────────────────────────────────────────── */
+#main-content {
+    layout: horizontal;
+    height: 1fr;
+    overflow: hidden;
+}
+
+/* ── Account panels (source & dest) ─────────────────────────────────────── */
+.account-panel {
+    width: 22;
+    border-right: solid #21262d;
+    background: #0d1117;
+}
+
+#dest-panel {
+    border-right: none;
+    border-left: solid #21262d;
+}
+
+.panel-title {
+    background: #161b22;
+    color: #58a6ff;
+    text-style: bold;
+    padding: 0 1;
+    height: 1;
+    border-bottom: solid #21262d;
+}
+
+.root-selector {
+    height: 3;
+    background: #0d1117;
+    padding: 0 1;
+    color: #8b949e;
+    border-bottom: dashed #21262d;
+}
+
+.root-label {
+    color: #8b949e;
+    padding: 0 1;
+    height: 1;
+}
+
+.root-name {
+    color: #c9d1d9;
+    padding: 0 1;
+    height: 1;
+    text-style: dim;
+}
+
+.account-list {
+    height: 1fr;
+    background: transparent;
+    border: none;
+    overflow-y: auto;
+}
+
+.account-item {
+    padding: 0 1;
+    color: #c9d1d9;
+    height: 1;
+}
+
+.account-item:hover {
+    background: #161b22;
+    color: #79c0ff;
+}
+
+.account-item.selected {
+    background: #1f6feb22;
+    color: #79c0ff;
+    text-style: bold;
+}
+
+.account-item.current {
+    color: #3fb950;
+}
+
+/* ── Session panel ───────────────────────────────────────────────────────── */
+#session-panel {
+    width: 1fr;
+    background: #0d1117;
+}
+
+#session-toolbar {
+    height: 3;
+    layout: horizontal;
+    background: #161b22;
+    border-bottom: solid #21262d;
+    padding: 0 1;
+    align: left middle;
+}
+
+#session-count {
+    color: #8b949e;
+    padding: 0 1;
+    width: auto;
+}
+
+#select-all-btn {
+    background: #21262d;
+    color: #c9d1d9;
+    border: none;
+    min-width: 12;
+    height: 1;
+    margin: 1 1;
+}
+
+#select-all-btn:hover {
+    background: #30363d;
+}
+
+#deselect-all-btn {
+    background: #21262d;
+    color: #c9d1d9;
+    border: none;
+    min-width: 14;
+    height: 1;
+    margin: 1 1;
+}
+
+#deselect-all-btn:hover {
+    background: #30363d;
+}
+
+#show-archived-btn {
+    background: #21262d;
+    color: #8b949e;
+    border: none;
+    min-width: 16;
+    height: 1;
+    margin: 1 1;
+}
+
+#show-archived-btn.active {
+    color: #3fb950;
+}
+
+#session-table {
+    height: 1fr;
+    background: transparent;
+    color: #c9d1d9;
+    overflow-y: auto;
+}
+
+DataTable {
+    background: transparent;
+}
+
+DataTable > .datatable--header {
+    background: #161b22;
+    color: #8b949e;
+    text-style: bold;
+}
+
+DataTable > .datatable--cursor {
+    background: #1f6feb33;
+    color: #c9d1d9;
+}
+
+DataTable > .datatable--hover {
+    background: #161b22;
+}
+
+/* ── Action bar ─────────────────────────────────────────────────────────── */
+#action-bar {
+    height: 5;
+    border-top: solid #21262d;
+    background: #0d1117;
+    layout: horizontal;
+    align: center middle;
+    padding: 0 2;
+}
+
+#action-buttons {
+    layout: horizontal;
+    width: 1fr;
+    align: left middle;
+    height: 3;
+}
+
+Button {
+    margin: 0 1;
+    min-width: 12;
+    height: 3;
+    border: none;
+    text-style: bold;
+}
+
+#copy-btn {
+    background: #238636;
+    color: #ffffff;
+}
+#copy-btn:hover { background: #2ea043; }
+#copy-btn:disabled { background: #21262d; color: #484f58; }
+
+#move-btn {
+    background: #9a6700;
+    color: #ffffff;
+}
+#move-btn:hover { background: #bb8009; }
+#move-btn:disabled { background: #21262d; color: #484f58; }
+
+#export-btn {
+    background: #1f6feb;
+    color: #ffffff;
+}
+#export-btn:hover { background: #388bfd; }
+#export-btn:disabled { background: #21262d; color: #484f58; }
+
+#import-btn {
+    background: #6e40c9;
+    color: #ffffff;
+}
+#import-btn:hover { background: #8b5cf6; }
+
+#undo-btn {
+    background: #21262d;
+    color: #8b949e;
+    min-width: 10;
+}
+#undo-btn:hover { background: #30363d; color: #c9d1d9; }
+
+#status-label {
+    width: auto;
+    color: #8b949e;
+    padding: 0 2;
+    text-align: right;
+}
+
+/* ── Progress overlay ───────────────────────────────────────────────────── */
+#progress-overlay {
+    display: none;
+    align: center middle;
+    background: #0d1117cc;
+    layer: overlay;
+}
+
+#progress-overlay.visible {
+    display: block;
+}
+
+#progress-box {
+    width: 50;
+    height: 7;
+    background: #161b22;
+    border: solid #21262d;
+    padding: 1 2;
+    align: center middle;
+}
+
+#progress-title {
+    text-align: center;
+    color: #58a6ff;
+    text-style: bold;
+    height: 1;
+}
+
+#progress-msg {
+    text-align: center;
+    color: #c9d1d9;
+    height: 1;
+    padding-top: 1;
+}
+
+#progress-counter {
+    text-align: center;
+    color: #8b949e;
+    height: 1;
+}

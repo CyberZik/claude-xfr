@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-xfr"
+version = "1.0.0"
+description = "Cross-platform Claude Code session transfer tool — TUI & web interface"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "cyberzik" }]
+keywords = ["claude", "claude-code", "sessions", "transfer", "migration", "tui"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "textual>=0.80.0",
+    "click>=8.1.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[project.scripts]
+claude-xfr = "claude_xfr.cli:cli"
+
+[project.urls]
+Homepage = "https://github.com/cyberzik/claude-xfr"
+"Bug Tracker" = "https://github.com/cyberzik/claude-xfr/issues"
+Changelog = "https://github.com/cyberzik/claude-xfr/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["claude_xfr*"]
+
+[tool.setuptools.package-data]
+"claude_xfr.tui" = ["*.tcss"]
+"claude_xfr.web.static" = ["*.html", "*.css", "*.js"]
