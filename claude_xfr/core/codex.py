@@ -1,137 +1,252 @@
-"""Codex CLI ↔ Claude Code session conversion.
+"""Codex desktop app (OpenAI) ↔ Claude Code session conversion.
 
-Codex CLI (OpenAI) stores sessions under ~/.codex/history/ as JSON files.
-Each file is a JSON object with messages in OpenAI chat-completion format.
+Codex desktop app (Windows MSIX: OpenAI.Codex_*, formerly ChatGPT) stores
+sessions locally under ~/.codex/:
 
-Claude Code stores sessions as:
-  - card:       <cards_root>/<account>/<org>/local_<uuid>.json
-  - transcript: ~/.claude/projects/<encoded_cwd>/<cli_session_id>.jsonl
+  ~/.codex/session_index.jsonl                        ← index (id, thread_name, updated_at)
+  ~/.codex/thread_history_1.sqlite                    ← message content (thread_items table)
+  ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl.zst    ← full rollout files (compressed)
+  ~/.codex/archived_sessions/rollout-*.jsonl.zst      ← archived sessions
+
+Message types in thread_items.item_json:
+  userMessage   → {type, id, clientId, content: [{type:"text", text:"..."}]}
+  agentMessage  → {type, id, text, phase, ...}
+  commandExecution / fileChange / mcpToolCall / reasoning / ...  (tool activity)
 """
 from __future__ import annotations
 
 import json
+import platform
+import os
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-# ---------------------------------------------------------------------------
-# Path detection
-# ---------------------------------------------------------------------------
 
-import platform
-import os
+# ── Path detection ────────────────────────────────────────────────────────────
 
-
-def find_codex_history_dirs() -> list[Path]:
-    """Return candidate directories where Codex CLI stores session history."""
-    candidates: list[Path] = []
+def find_codex_dirs() -> list[Path]:
+    """Return existing ~/.codex directories (Windows/macOS/Linux)."""
     home = Path.home()
-    system = platform.system()
-
-    # Codex CLI official: ~/.codex/history/
-    candidates.append(home / ".codex" / "history")
-
-    if system == "Windows":
-        appdata = Path(os.environ.get("APPDATA", home / "AppData" / "Roaming"))
-        candidates.append(appdata / "codex" / "history")
-        localappdata = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
-        candidates.append(localappdata / "codex" / "history")
-    elif system == "Darwin":
-        candidates.append(home / "Library" / "Application Support" / "codex" / "history")
-    else:
-        xdg_data = Path(os.environ.get("XDG_DATA_HOME", home / ".local" / "share"))
-        candidates.append(xdg_data / "codex" / "history")
-
+    candidates = [home / ".codex"]
     return [p for p in candidates if p.is_dir()]
 
 
+def _session_db(codex_dir: Path) -> Optional[Path]:
+    """Return the first thread_history_*.sqlite found, preferring higher numbers."""
+    hits = sorted(codex_dir.glob("thread_history_*.sqlite"), reverse=True)
+    return hits[0] if hits else None
+
+
+# ── Session discovery ─────────────────────────────────────────────────────────
+
 def find_codex_sessions() -> list[dict]:
-    """Discover Codex CLI sessions from known history directories."""
-    sessions = []
-    for history_dir in find_codex_history_dirs():
-        for f in sorted(history_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
-            if f.suffix in (".json", ".jsonl"):
-                parsed = _parse_codex_file(f)
-                if parsed:
-                    sessions.append(parsed)
-    return sessions
+    """Return all Codex desktop sessions as dicts with messages pre-loaded."""
+    results = []
+    for codex_dir in find_codex_dirs():
+        index_file = codex_dir / "session_index.jsonl"
+        db_path = _session_db(codex_dir)
+
+        # Build index: thread_id → {thread_name, updated_at}
+        index: dict[str, dict] = {}
+        if index_file.exists():
+            for line in index_file.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                    tid = entry.get("id", "")
+                    if tid:
+                        index[tid] = entry
+                except json.JSONDecodeError:
+                    pass
+
+        # Load messages from SQLite
+        messages_by_thread: dict[str, list[dict]] = {}
+        timestamps_by_thread: dict[str, int] = {}
+        if db_path and db_path.exists():
+            conn = sqlite3.connect(str(db_path))
+            conn.row_factory = sqlite3.Row
+            try:
+                rows = conn.execute(
+                    "SELECT thread_id, item_type, item_json, created_at_ms "
+                    "FROM thread_items ORDER BY thread_id, rollout_ordinal"
+                ).fetchall()
+                for row in rows:
+                    tid = row["thread_id"]
+                    if tid not in messages_by_thread:
+                        messages_by_thread[tid] = []
+                    msg = _item_to_message(row["item_type"], row["item_json"])
+                    if msg:
+                        messages_by_thread[tid].append(msg)
+                    ts = row["created_at_ms"]
+                    if ts and (tid not in timestamps_by_thread or ts > timestamps_by_thread[tid]):
+                        timestamps_by_thread[tid] = ts
+            finally:
+                conn.close()
+
+        # Also scan session files for threads not in SQLite
+        for sessions_root in [codex_dir / "sessions", codex_dir / "archived_sessions"]:
+            if sessions_root.is_dir():
+                for zst_file in sorted(sessions_root.rglob("rollout-*.jsonl.zst")):
+                    tid = _thread_id_from_filename(zst_file.name)
+                    if tid and tid not in messages_by_thread:
+                        msgs, ts = _read_zst_session(zst_file)
+                        if msgs:
+                            messages_by_thread[tid] = msgs
+                        if ts:
+                            timestamps_by_thread[tid] = ts
+                        # Add to index if missing
+                        if tid not in index:
+                            index[tid] = {"id": tid, "thread_name": tid[:8] + "…"}
+
+        # Merge everything into session dicts
+        all_thread_ids = set(index.keys()) | set(messages_by_thread.keys())
+        for tid in all_thread_ids:
+            meta = index.get(tid, {"id": tid, "thread_name": "(untitled)"})
+            msgs = messages_by_thread.get(tid, [])
+            ts_ms = timestamps_by_thread.get(tid)
+
+            updated_at = meta.get("updated_at")
+            if not updated_at and ts_ms:
+                updated_at = datetime.fromtimestamp(ts_ms / 1000, tz=timezone.utc).isoformat()
+
+            first_user = next(
+                (m["content"] for m in msgs if m.get("role") == "user" and m.get("content")), None
+            )
+            title = meta.get("thread_name") or (first_user[:60] if first_user else tid[:8])
+
+            results.append({
+                "id": tid,
+                "title": title,
+                "messages": msgs,
+                "message_count": len(msgs),
+                "updated_at": updated_at or "",
+                "created_at": updated_at or "",
+                "cwd": "",
+                "source": "codex-desktop",
+            })
+
+    # Sort newest first
+    results.sort(key=lambda s: s.get("updated_at") or "", reverse=True)
+    return results
 
 
-def _parse_codex_file(path: Path) -> Optional[dict]:
-    """Parse a single Codex history file."""
+def _item_to_message(item_type: str, item_json: str) -> Optional[dict]:
+    """Convert a Codex thread_item to an OpenAI-style {role, content} message."""
     try:
-        content = path.read_text(encoding="utf-8-sig", errors="replace")
-        # Could be JSON object or JSONL
-        if content.strip().startswith("[") or content.strip().startswith("{"):
-            data = json.loads(content)
-        else:
-            # JSONL: each line is a turn
-            data = [json.loads(line) for line in content.splitlines() if line.strip()]
-
-        messages = _extract_messages(data)
-        if not messages:
-            return None
-
-        # Derive title from first user message
-        first_user = next(
-            (m["content"] for m in messages if m.get("role") == "user" and m.get("content")), None
-        )
-        title = (first_user or path.stem)[:60]
-        stat = path.stat()
-        return {
-            "path": path,
-            "title": title,
-            "messages": messages,
-            "message_count": len(messages),
-            "created_at": datetime.fromtimestamp(stat.st_ctime, tz=timezone.utc).isoformat(),
-            "last_activity_at": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
-            "cwd": "",
-        }
-    except Exception:
+        item = json.loads(item_json)
+    except (json.JSONDecodeError, TypeError):
         return None
 
+    if item_type == "userMessage":
+        content = _extract_user_text(item.get("content", ""))
+        if content:
+            return {"role": "user", "content": content}
 
-def _extract_messages(data) -> list[dict]:
-    """Normalize various Codex JSON shapes into a list of {role, content} dicts."""
-    if isinstance(data, list):
-        # List of messages directly, or list of turn objects
-        msgs = []
-        for item in data:
-            if isinstance(item, dict):
-                if "role" in item and "content" in item:
-                    msgs.append({"role": item["role"], "content": _str_content(item["content"])})
-                elif "messages" in item:
-                    for m in item["messages"]:
-                        if isinstance(m, dict) and "role" in m:
-                            msgs.append({"role": m["role"], "content": _str_content(m.get("content", ""))})
-        return msgs
-    if isinstance(data, dict):
-        # Could be {messages: [...]} or {history: [...]}
-        for key in ("messages", "history", "conversation"):
-            if key in data and isinstance(data[key], list):
-                return _extract_messages(data[key])
-    return []
+    elif item_type == "agentMessage":
+        text = item.get("text", "")
+        if text:
+            return {"role": "assistant", "content": text}
+
+    elif item_type == "reasoning":
+        text = item.get("text", "") or item.get("summary", "")
+        if text:
+            return {"role": "assistant", "content": f"[reasoning] {text}"}
+
+    elif item_type in ("commandExecution", "mcpToolCall", "dynamicToolCall"):
+        cmd = item.get("command") or item.get("name") or item_type
+        output = item.get("output") or item.get("result") or ""
+        if cmd:
+            body = f"[tool:{cmd}]"
+            if output:
+                body += f"\n{str(output)[:500]}"
+            return {"role": "tool", "content": body}
+
+    elif item_type == "fileChange":
+        path = item.get("path") or ""
+        change = item.get("changeType") or item.get("type") or "changed"
+        if path:
+            return {"role": "tool", "content": f"[fileChange:{change}] {path}"}
+
+    elif item_type == "webSearch":
+        query = item.get("query") or ""
+        return {"role": "tool", "content": f"[webSearch] {query}"}
+
+    elif item_type == "imageGeneration":
+        prompt = item.get("prompt") or ""
+        return {"role": "tool", "content": f"[imageGeneration] {prompt}"}
+
+    return None
 
 
-def _str_content(content) -> str:
-    """Convert OpenAI content (string or list of parts) to plain string."""
+def _extract_user_text(content) -> str:
     if isinstance(content, str):
         return content
     if isinstance(content, list):
         parts = []
-        for part in content:
-            if isinstance(part, dict):
-                parts.append(part.get("text", ""))
-            elif isinstance(part, str):
-                parts.append(part)
+        for block in content:
+            if isinstance(block, dict):
+                if block.get("type") == "text":
+                    parts.append(block.get("text", ""))
+                elif "text" in block:
+                    parts.append(block["text"])
         return "\n".join(p for p in parts if p)
-    return str(content) if content else ""
+    return ""
 
 
-# ---------------------------------------------------------------------------
-# Conversion: Codex → Claude Code
-# ---------------------------------------------------------------------------
+def _thread_id_from_filename(name: str) -> Optional[str]:
+    """Extract thread UUID from rollout-<date>-<uuid>.jsonl.zst."""
+    # filename: rollout-2026-04-27T15-11-44-019dce50-f314-7bc3-b1b7-24aac7dfccaf.jsonl.zst
+    # The UUID is the last 36 chars before .jsonl.zst
+    base = name.replace(".jsonl.zst", "")
+    # Try last segment after final hyphen groups that look like a UUID
+    parts = base.split("-")
+    if len(parts) >= 5:
+        # UUID is 8-4-4-4-12 hex chars
+        candidate = "-".join(parts[-5:])
+        if len(candidate) == 36:
+            return candidate
+    return None
+
+
+def _read_zst_session(path: Path) -> tuple[list[dict], Optional[int]]:
+    """Read a .jsonl.zst file, returning (messages, last_ts_ms). Requires zstandard."""
+    try:
+        import zstandard as zstd  # type: ignore
+    except ImportError:
+        return [], None
+
+    messages: list[dict] = []
+    last_ts: Optional[int] = None
+    try:
+        dctx = zstd.ZstdDecompressor()
+        with open(path, "rb") as fh:
+            data = dctx.decompress(fh.read())
+        for line in data.decode("utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            item_type = entry.get("type", "")
+            msg = _item_to_message(item_type, json.dumps(entry))
+            if msg:
+                messages.append(msg)
+            ts = entry.get("created_at_ms")
+            if ts and (last_ts is None or ts > last_ts):
+                last_ts = ts
+    except Exception:
+        pass
+    return messages, last_ts
+
+
+# ── Conversion: Codex → Claude Code ──────────────────────────────────────────
 
 def codex_to_claude(
     codex_session: dict,
@@ -140,23 +255,19 @@ def codex_to_claude(
     dest_org: str,
     transcript_root: Path,
 ) -> dict:
-    """Convert a Codex session to Claude Code card + transcript files.
+    """Convert one Codex session to Claude Code card + transcript.
 
-    Returns a dict: {status, card_path, transcript_path, error?}
+    Returns {status, card_path, transcript_path, title, error?}
     """
     try:
         cli_session_id = str(uuid.uuid4())
         session_id = f"local_{uuid.uuid4()}"
-        messages = codex_session["messages"]
-        title = codex_session["title"]
+        messages = codex_session.get("messages", [])
+        title = codex_session.get("title", "(untitled)")
         cwd = codex_session.get("cwd", "")
 
-        # Write transcript (.jsonl) — Claude Code format
-        transcript_path = _write_claude_transcript(
-            cli_session_id, messages, transcript_root, cwd
-        )
+        transcript_path = _write_claude_transcript(cli_session_id, messages, transcript_root, cwd)
 
-        # Write session card
         card_dir = dest_root / dest_account / dest_org
         card_dir.mkdir(parents=True, exist_ok=True)
         card_path = card_dir / f"{session_id}.json"
@@ -170,10 +281,10 @@ def codex_to_claude(
             "createdAt": now_ms,
             "lastActivityAt": now_ms,
             "isArchived": False,
-            "_importedFrom": "codex",
+            "_importedFrom": "codex-desktop",
+            "_codexThreadId": codex_session.get("id", ""),
         }
         card_path.write_text(json.dumps(card_data, indent=2), encoding="utf-8")
-
         return {
             "status": "ok",
             "card_path": card_path,
@@ -191,9 +302,8 @@ def _write_claude_transcript(
     cwd: str,
 ) -> Path:
     """Write messages as a Claude Code .jsonl transcript file."""
-    # Claude Code transcripts live in a subdir keyed by encoded cwd
     if cwd:
-        encoded = _encode_path_to_dirname(cwd)
+        encoded = cwd.replace("\\", "/").replace(":", "").replace("/", "-").strip("-")[:60]
         subdir = transcript_root / encoded
     else:
         subdir = transcript_root / "_codex_imports"
@@ -205,14 +315,7 @@ def _write_claude_transcript(
         role = msg.get("role", "user")
         content = msg.get("content", "")
 
-        if role == "system":
-            # Encode system prompt as summary entry
-            entry = {
-                "type": "summary",
-                "summary": content,
-                "leafUuid": str(uuid.uuid4()),
-            }
-        elif role == "user":
+        if role == "user":
             entry = {
                 "type": "user",
                 "message": {
@@ -222,7 +325,7 @@ def _write_claude_transcript(
                 "uuid": str(uuid.uuid4()),
                 "timestamp": datetime.now(tz=timezone.utc).isoformat(),
             }
-        else:  # assistant / tool
+        elif role == "assistant":
             entry = {
                 "type": "assistant",
                 "message": {
@@ -232,29 +335,23 @@ def _write_claude_transcript(
                 "uuid": str(uuid.uuid4()),
                 "timestamp": datetime.now(tz=timezone.utc).isoformat(),
             }
+        else:  # tool
+            entry = {
+                "type": "tool_result",
+                "content": content,
+                "uuid": str(uuid.uuid4()),
+                "timestamp": datetime.now(tz=timezone.utc).isoformat(),
+            }
         lines.append(json.dumps(entry, ensure_ascii=False))
 
     path.write_text("\n".join(lines), encoding="utf-8")
     return path
 
 
-def _encode_path_to_dirname(cwd: str) -> str:
-    """Approximate Claude's project directory encoding for a cwd path."""
-    # Claude encodes the cwd as a URL-like string; we approximate with
-    # a simple slug for imported sessions
-    slug = cwd.replace("\\", "/").replace(":", "").replace("/", "-").strip("-")
-    return slug[:60] or "_root"
-
-
-# ---------------------------------------------------------------------------
-# Conversion: Claude Code → Codex format
-# ---------------------------------------------------------------------------
+# ── Conversion: Claude Code → Codex format ───────────────────────────────────
 
 def claude_to_codex(session, transcript_root: Path) -> Optional[dict]:
-    """Convert a Claude Code session to Codex CLI JSON format.
-
-    Returns the Codex-format dict (suitable for JSON export), or None.
-    """
+    """Convert a Claude Code session to Codex JSON format for export."""
     from .session import find_transcript
 
     transcript_path = find_transcript(session.cli_session_id, transcript_root)
@@ -267,17 +364,18 @@ def claude_to_codex(session, transcript_root: Path) -> Optional[dict]:
 
     return {
         "id": session.cli_session_id,
-        "title": session.title,
+        "thread_name": session.title,
         "created_at": session.created_at.isoformat() if session.created_at else None,
         "updated_at": session.last_activity_at.isoformat() if session.last_activity_at else None,
         "cwd": session.cwd,
         "messages": messages,
         "_exportedFrom": "claude-xfr",
+        "_source": "claude-code",
     }
 
 
 def _read_claude_transcript(path: Path) -> list[dict]:
-    """Read a Claude Code .jsonl and return OpenAI-style messages."""
+    """Read a Claude Code .jsonl and return Codex-style messages."""
     messages = []
     try:
         for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
@@ -309,7 +407,6 @@ def _read_claude_transcript(path: Path) -> list[dict]:
 
 
 def _extract_claude_text(content) -> str:
-    """Pull text from Claude's content blocks."""
     if isinstance(content, str):
         return content
     if isinstance(content, list):
@@ -321,9 +418,7 @@ def _extract_claude_text(content) -> str:
     return ""
 
 
-# ---------------------------------------------------------------------------
-# Bulk helpers
-# ---------------------------------------------------------------------------
+# ── Bulk helpers ──────────────────────────────────────────────────────────────
 
 def import_codex_sessions(
     codex_sessions: list[dict],
@@ -351,10 +446,9 @@ def export_claude_to_codex(
     """Export Claude Code sessions as Codex-format JSON files in out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
     results = []
-    total = len(sessions)
     for i, session in enumerate(sessions):
         if progress_cb:
-            progress_cb(session.title, i + 1, total)
+            progress_cb(session.title, i + 1, len(sessions))
         codex_data = claude_to_codex(session, transcript_root)
         if codex_data is None:
             results.append({"status": "skipped", "title": session.title, "reason": "no transcript"})
@@ -363,3 +457,8 @@ def export_claude_to_codex(
         out_path.write_text(json.dumps(codex_data, indent=2, ensure_ascii=False), encoding="utf-8")
         results.append({"status": "ok", "title": session.title, "path": str(out_path)})
     return results
+
+
+# Keep old alias for compatibility
+def find_codex_history_dirs() -> list[Path]:
+    return find_codex_dirs()

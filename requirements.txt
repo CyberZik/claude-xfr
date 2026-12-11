@@ -1,5 +1,7 @@
 # Core runtime dependencies
 click>=8.1.0
+# Optional: install for .zst session file support (Codex desktop app)
+# zstandard>=0.21.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 python-multipart>=0.0.12

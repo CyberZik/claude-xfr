@@ -33,6 +33,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "httpx>=0.27"]
+codex = ["zstandard>=0.21.0"]
 
 [project.scripts]
 claude-xfr = "claude_xfr.cli:cli"
