@@ -151,6 +151,75 @@
   #status-msg.err { color: var(--red); }
   #status-msg.working { color: var(--orange); }
 
+  /* ── Codex/ChatGPT buttons ── */
+  #action-bar .sep { width: 1px; background: var(--border2); height: 28px; margin: 0 4px; }
+  #codex-import-btn { background: #1a1a2e; color: #10a37f; border: 1px solid #10a37f; }
+  #codex-import-btn:hover { background: #10a37f22; }
+  #codex-export-btn { background: #1a1a2e; color: #10a37f; border: 1px solid #10a37f44; }
+  #codex-export-btn:not(:disabled):hover { background: #10a37f22; }
+  #codex-export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* ── Modal ── */
+  #modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  #modal-overlay.show { display: flex; }
+  #modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 10px; width: 680px; max-width: 95vw;
+    max-height: 80vh; display: flex; flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  #modal-header {
+    padding: 16px 20px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  #modal-title { font-weight: 700; font-size: 15px; color: var(--text); }
+  #modal-title span { color: #10a37f; }
+  #modal-close {
+    background: none; border: none; color: var(--text3); cursor: pointer;
+    font-size: 20px; line-height: 1; padding: 0 4px;
+  }
+  #modal-close:hover { color: var(--text); }
+  #modal-toolbar {
+    padding: 8px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    background: var(--bg);
+  }
+  #codex-session-count { font-size: 12px; color: var(--text2); flex: 1; }
+  #modal-body { overflow-y: auto; flex: 1; }
+  .codex-row {
+    display: flex; align-items: center; padding: 9px 16px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    cursor: pointer; transition: background 0.08s;
+  }
+  .codex-row:hover { background: var(--bg3); }
+  .codex-row.selected { background: rgba(16,163,127,0.08); }
+  .codex-check { width: 20px; color: #10a37f; font-size: 15px; flex-shrink: 0; }
+  .codex-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .codex-meta { font-size: 11px; color: var(--text3); margin-left: 10px; white-space: nowrap; }
+  .codex-msgs { font-size: 11px; color: var(--text2); margin-left: 8px; }
+  #modal-footer {
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  #modal-import-btn {
+    background: #10a37f; color: #fff; border: none;
+    padding: 9px 20px; border-radius: var(--radius);
+    font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  #modal-import-btn:hover { background: #0d8c6e; }
+  #modal-import-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #modal-cancel-btn {
+    background: var(--bg3); color: var(--text2); border: 1px solid var(--border2);
+    padding: 8px 16px; border-radius: var(--radius);
+    font-size: 13px; cursor: pointer;
+  }
+  #modal-cancel-btn:hover { background: var(--bg4); }
+  #modal-status { font-size: 12px; color: var(--text2); flex: 1; text-align: right; }
+
   /* ── Empty state ── */
   .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text3); gap: 8px; }
   .empty-state .icon { font-size: 36px; }
@@ -231,6 +300,31 @@
 
 </div>
 
+<!-- ChatGPT import modal -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div id="modal-header">
+      <span id="modal-title">Import from <span>ChatGPT / Codex</span></span>
+      <button id="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-toolbar">
+      <span id="codex-session-count">Loading…</span>
+      <button class="toolbar-btn" onclick="codexSelectAll()">☑ All</button>
+      <button class="toolbar-btn" onclick="codexSelectNone()">☐ None</button>
+    </div>
+    <div id="modal-body">
+      <div class="empty-state" id="codex-empty" style="padding:40px 0">
+        <span class="icon">⟳</span><span>Loading Codex sessions…</span>
+      </div>
+    </div>
+    <div id="modal-footer">
+      <button id="modal-import-btn" disabled onclick="doCodexImport()">⬆ Import Selected</button>
+      <button id="modal-cancel-btn" onclick="closeModal()">Cancel</button>
+      <span id="modal-status"></span>
+    </div>
+  </div>
+</div>
+
 <!-- Action bar -->
 <div id="action-bar">
   <button class="action-btn" id="copy-btn" disabled onclick="doTransfer('copy')">⬦ COPY</button>
@@ -240,6 +334,9 @@
     ⬆ IMPORT ZIP
     <input type="file" id="import-file" accept=".zip" onchange="doImport(this)">
   </label>
+  <div class="sep"></div>
+  <button class="action-btn" id="codex-import-btn" onclick="openCodexModal()">🤖 FROM CHATGPT</button>
+  <button class="action-btn" id="codex-export-btn" disabled onclick="doCodexExport()">→ CODEX FORMAT</button>
   <div class="spacer"></div>
   <span id="status-msg">● Ready</span>
 </div>
@@ -480,7 +577,155 @@ function updateButtons() {
   document.getElementById('copy-btn').disabled = !canTransfer;
   document.getElementById('move-btn').disabled = !canTransfer;
   document.getElementById('export-btn').disabled = !hasSel;
+  document.getElementById('codex-export-btn').disabled = !hasSel;
 }
+
+// ── Codex / ChatGPT ────────────────────────────────────────────────────────
+let codexSessions = [];
+let codexSelectedIds = new Set();
+
+async function openCodexModal() {
+  document.getElementById('modal-overlay').classList.add('show');
+  document.getElementById('codex-empty').style.display = 'flex';
+  document.getElementById('codex-empty').innerHTML = '<span class="icon">⟳</span><span>Loading Codex / ChatGPT sessions…</span>';
+  document.getElementById('modal-status').textContent = '';
+  document.getElementById('modal-import-btn').disabled = true;
+  codexSessions = [];
+  codexSelectedIds = new Set();
+
+  try {
+    const r = await api('/api/codex/sessions');
+    codexSessions = r.sessions || [];
+    renderCodexSessions();
+    if (!codexSessions.length) {
+      document.getElementById('codex-session-count').textContent = 'No Codex sessions found on this machine';
+    }
+  } catch(e) {
+    document.getElementById('codex-empty').innerHTML = `<span class="icon">✗</span><span>Failed to load: ${escHtml(e.message)}</span>`;
+    document.getElementById('codex-session-count').textContent = 'Error';
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+function renderCodexSessions() {
+  const body = document.getElementById('modal-body');
+  const empty = document.getElementById('codex-empty');
+
+  if (!codexSessions.length) {
+    empty.style.display = 'flex';
+    empty.innerHTML = '<span class="icon">🤖</span><span>No local Codex / ChatGPT sessions found</span>';
+    document.getElementById('codex-session-count').textContent = '0 sessions';
+    return;
+  }
+
+  empty.style.display = 'none';
+  const sel = codexSelectedIds.size;
+  document.getElementById('codex-session-count').textContent =
+    `${codexSessions.length} session${codexSessions.length!==1?'s':''} · ${sel} selected`;
+  document.getElementById('modal-import-btn').disabled = sel === 0 || !dstAccount;
+
+  const rows = codexSessions.map((s, i) => {
+    const checked = codexSelectedIds.has(i);
+    const date = (s.last_activity_at || s.updated_at || '').substring(0, 10) || '—';
+    const title = escHtml((s.title || s.thread_name || '(untitled)').substring(0, 60));
+    const msgs = s.message_count || 0;
+    const cls = checked ? 'codex-row selected' : 'codex-row';
+    return `<div class="${cls}" data-idx="${i}" onclick="toggleCodexRow(${i})">
+      <span class="codex-check">${checked ? '☑' : '☐'}</span>
+      <span class="codex-title">${title}</span>
+      <span class="codex-msgs">${msgs} msgs</span>
+      <span class="codex-meta">${date}</span>
+    </div>`;
+  }).join('');
+
+  // Replace body content (keep empty-state element hidden)
+  let container = document.getElementById('codex-rows-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'codex-rows-container';
+    body.appendChild(container);
+  }
+  container.innerHTML = rows;
+}
+
+function toggleCodexRow(idx) {
+  if (codexSelectedIds.has(idx)) codexSelectedIds.delete(idx);
+  else codexSelectedIds.add(idx);
+  renderCodexSessions();
+}
+
+function codexSelectAll() {
+  codexSessions.forEach((_, i) => codexSelectedIds.add(i));
+  renderCodexSessions();
+}
+
+function codexSelectNone() {
+  codexSelectedIds.clear();
+  renderCodexSessions();
+}
+
+async function doCodexImport() {
+  if (!dstAccount) {
+    document.getElementById('modal-status').textContent = '✗ Select a destination account first';
+    document.getElementById('modal-status').style.color = 'var(--red)';
+    return;
+  }
+  const toImport = codexSessions.filter((_, i) => codexSelectedIds.has(i));
+  if (!toImport.length) return;
+
+  document.getElementById('modal-import-btn').disabled = true;
+  document.getElementById('modal-status').textContent = `… Importing ${toImport.length} session(s)…`;
+  document.getElementById('modal-status').style.color = 'var(--orange)';
+
+  try {
+    const r = await api('/api/codex/import', 'POST', {
+      dest_root_idx: dstRootIdx,
+      dest_account: dstAccount,
+      limit: 0,
+    });
+    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    const err = (r.results||[]).filter(x=>x.status==='error').length;
+    document.getElementById('modal-status').textContent = `✓ Imported ${ok} session(s)${err?`, ${err} failed`:''}`;
+    document.getElementById('modal-status').style.color = 'var(--green)';
+    if (dstAccount === srcAccount) loadSessions();
+    setStatus('ok', `✓ Imported ${ok} ChatGPT session(s) → Claude Code`);
+  } catch(e) {
+    document.getElementById('modal-status').textContent = '✗ ' + e.message;
+    document.getElementById('modal-status').style.color = 'var(--red)';
+    document.getElementById('modal-import-btn').disabled = false;
+  }
+}
+
+async function doCodexExport() {
+  const ids = [...selectedIds];
+  if (!ids.length || !srcAccount) return;
+  setStatus('working', `… Exporting ${ids.length} session(s) to Codex format…`);
+  try {
+    const res = await fetch('/api/codex/export', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ root_idx: srcRootIdx, account: srcAccount, session_ids: ids }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') || '';
+    const fname = disp.match(/filename="([^"]+)"/)?.[1] || 'codex_sessions.zip';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=fname; a.click();
+    URL.revokeObjectURL(url);
+    setStatus('ok', '✓ Exported to Codex format — check your Downloads');
+  } catch(e) {
+    setStatus('err', '✗ Codex export failed: ' + e.message);
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
 
 function setStatus(cls, msg) {
   const el = document.getElementById('status-msg');
