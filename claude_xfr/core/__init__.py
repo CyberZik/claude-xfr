@@ -11,6 +11,7 @@ from .codex import (
     import_codex_sessions, export_claude_to_codex,
     codex_to_claude, claude_to_codex,
     write_claude_to_codex_db, write_claude_sessions_to_codex,
+    export_codex_sessions_zip,
 )
 
 __all__ = [
@@ -24,4 +25,5 @@ __all__ = [
     "import_codex_sessions", "export_claude_to_codex",
     "codex_to_claude", "claude_to_codex",
     "write_claude_to_codex_db", "write_claude_sessions_to_codex",
+    "export_codex_sessions_zip",
 ]

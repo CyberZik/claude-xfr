@@ -35,6 +35,7 @@ from claude_xfr.core import (
     export_claude_to_codex,
     find_codex_dirs,
     write_claude_sessions_to_codex,
+    export_codex_sessions_zip,
 )
 from claude_xfr import __version__
 
@@ -100,7 +101,7 @@ def _resolve_dest_org(root: Path, account: str, hint: Optional[str]) -> str:
     accounts = list_accounts(root)
     for acc in accounts:
         if acc["uuid"] == account and acc["orgs"]:
-            return acc["orgs"][0]
+            return acc["orgs"][0]["uuid"]
     return "00000000-0000-0000-0000-000000000000"
 
 
@@ -157,8 +158,8 @@ def get_accounts(root_idx: int = 0):
 
 
 @app.get("/api/sessions")
-def get_sessions(root_idx: int = 0, account: str = "", include_archived: bool = False):
-    """List sessions for an account."""
+def get_sessions(root_idx: int = 0, account: str = "", org: str = "", include_archived: bool = False):
+    """List sessions for an account, optionally filtered by org."""
     if not account:
         raise HTTPException(400, "account query param is required")
     root = _get_root(root_idx)
@@ -167,6 +168,7 @@ def get_sessions(root_idx: int = 0, account: str = "", include_archived: bool = 
         s.to_dict()
         for s in sessions
         if s.account_uuid == account
+        and (not org or s.org_uuid == org)
         and (include_archived or not s.is_archived)
     ]
     return {"sessions": result, "total": len(result)}
@@ -386,4 +388,82 @@ def codex_write(req: CodexWriteRequest):
     results = write_claude_sessions_to_codex(
         sessions, get_transcript_root(), codex_dirs[0]
     )
+    return {"results": results}
+
+
+class CodexZipExportRequest(BaseModel):
+    thread_ids: list[str]  # codex thread IDs to export
+
+
+@app.post("/api/codex/export-zip")
+def codex_export_zip(req: CodexZipExportRequest):
+    """Export selected Codex sessions as a portable ZIP for cross-PC transfer."""
+    all_sessions = find_codex_sessions()
+    if not all_sessions:
+        raise HTTPException(404, "No Codex sessions found")
+
+    id_set = set(req.thread_ids)
+    subset = [s for s in all_sessions if s["id"] in id_set] if id_set else all_sessions
+    if not subset:
+        raise HTTPException(404, "No matching Codex sessions found")
+
+    tmp_dir = Path(tempfile.mkdtemp())
+    zip_path = tmp_dir / "codex_export.zip"
+    try:
+        export_codex_sessions_zip(subset, zip_path)
+        data = zip_path.read_bytes()
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    fname = f"codex_sessions_{ts}.zip"
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@app.post("/api/codex/import-zip")
+async def codex_import_zip(
+    file: UploadFile = File(...),
+    dest_root_idx: int = 0,
+    dest_account: str = "",
+    dest_org: Optional[str] = None,
+):
+    """Import a Codex ZIP (from cross-PC export) into a Claude account."""
+    if not dest_account:
+        raise HTTPException(400, "dest_account is required")
+
+    dst_root = _get_root(dest_root_idx)
+    resolved_org = _resolve_dest_org(dst_root, dest_account, dest_org)
+
+    content = await file.read()
+    tmp_dir = Path(tempfile.mkdtemp())
+    try:
+        zip_path = tmp_dir / "upload.zip"
+        zip_path.write_bytes(content)
+
+        import zipfile
+        import json as _json
+        codex_sessions = []
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for name in zf.namelist():
+                if name.endswith(".json"):
+                    try:
+                        data = _json.loads(zf.read(name).decode("utf-8"))
+                        if isinstance(data, dict) and ("messages" in data or "thread_name" in data):
+                            codex_sessions.append(data)
+                    except Exception:
+                        pass
+
+        if not codex_sessions:
+            raise HTTPException(400, "No valid Codex session JSON files found in ZIP")
+
+        results = import_codex_sessions(
+            codex_sessions, dst_root, dest_account, resolved_org, get_transcript_root()
+        )
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
     return {"results": results}

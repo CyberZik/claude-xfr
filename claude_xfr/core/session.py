@@ -173,22 +173,23 @@ def discover_sessions(cards_root: Path) -> list[Session]:
 
 
 def list_accounts(cards_root: Path) -> list[dict]:
-    """List account UUIDs found directly under a cards root."""
+    """List account UUIDs found directly under a cards root.
+
+    Each account includes orgs as a list of dicts: {"uuid": str, "session_count": int}.
+    """
     accounts: list[dict] = []
     if not cards_root.is_dir():
         return accounts
     for account_dir in sorted(cards_root.iterdir()):
         if account_dir.is_dir() and UUID_RE.match(account_dir.name):
-            orgs = [
-                d.name
-                for d in sorted(account_dir.iterdir())
-                if d.is_dir() and UUID_RE.match(d.name)
-            ]
-            session_count = sum(
-                1
-                for _ in account_dir.rglob("local_*.json")
-                if CARD_RE.match(_.name)
-            )
+            orgs = []
+            for org_dir in sorted(account_dir.iterdir()):
+                if org_dir.is_dir() and UUID_RE.match(org_dir.name):
+                    org_count = sum(
+                        1 for f in org_dir.glob("local_*.json") if CARD_RE.match(f.name)
+                    )
+                    orgs.append({"uuid": org_dir.name, "session_count": org_count})
+            session_count = sum(o["session_count"] for o in orgs)
             accounts.append(
                 {
                     "uuid": account_dir.name,

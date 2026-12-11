@@ -19,9 +19,7 @@
     --accent2: #1f6feb;
     --green: #3fb950;
     --green2: #238636;
-    --orange: #f0883e;
     --red: #f85149;
-    --purple: #bc8cff;
     --yellow: #d29922;
     --chatgpt: #10a37f;
     --chatgpt2: #0a4a35;
@@ -46,17 +44,15 @@
     padding: 10px 20px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     flex-shrink: 0;
   }
-  .header-brand { display: flex; align-items: baseline; gap: 10px; }
   .header-title {
-    font-size: 18px; font-weight: 700; letter-spacing: 2px;
+    font-size: 17px; font-weight: 700; letter-spacing: 2px;
     color: var(--accent); font-family: 'Courier New', monospace;
   }
   .header-sub { font-size: 11px; color: var(--text3); font-family: monospace; }
   .header-spacer { flex: 1; }
-  .status-badges { display: flex; align-items: center; gap: 8px; }
   .badge {
     display: inline-flex; align-items: center; gap: 4px;
     font-size: 11px; padding: 3px 8px; border-radius: 12px;
@@ -65,34 +61,28 @@
   .badge.ok { border-color: var(--green2); color: var(--green); }
   .badge.warn { border-color: var(--yellow); color: var(--yellow); }
   .badge.info { border-color: var(--accent2); color: var(--accent); }
-  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
 
   /* ── Action bar ── */
   .action-bar {
     background: var(--bg2);
     border-bottom: 1px solid var(--border);
-    padding: 8px 20px;
-    display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap;
+    padding: 7px 16px;
+    display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: wrap; min-height: 42px;
   }
-  .action-label {
-    font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-right: 4px;
-  }
-  .sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 3px; flex-shrink: 0; }
 
   /* ── Buttons ── */
   .btn {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+    padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
     background: var(--bg3); color: var(--text); cursor: pointer;
-    font-size: 12px; font-weight: 500; transition: all 0.15s; white-space: nowrap;
+    font-size: 12px; font-weight: 500; transition: all 0.12s; white-space: nowrap; flex-shrink: 0;
   }
   .btn:hover { background: var(--bg4); border-color: var(--accent2); }
   .btn:active { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
   .btn-primary { background: var(--accent2); border-color: var(--accent); color: #fff; }
   .btn-primary:hover { background: #388bfd; }
-  .btn-success { background: var(--green2); border-color: var(--green); color: #fff; }
-  .btn-success:hover { background: #2ea043; }
   .btn-danger { background: #6b0000; border-color: var(--red); color: #ffa3a3; }
   .btn-danger:hover { background: #9b0000; }
   .btn-chatgpt { background: var(--chatgpt-bg); border-color: var(--chatgpt); color: var(--chatgpt); }
@@ -101,7 +91,7 @@
   /* ── Main layout ── */
   .main {
     display: grid;
-    grid-template-columns: 280px 1fr 280px;
+    grid-template-columns: 290px 1fr 290px;
     flex: 1; overflow: hidden;
   }
 
@@ -111,21 +101,19 @@
     display: flex; flex-direction: column; overflow: hidden;
   }
   .panel:last-child { border-right: none; border-left: 1px solid var(--border); }
-
   .panel-header { padding: 10px 12px 0; flex-shrink: 0; }
   .panel-title {
-    font-size: 11px; font-weight: 600; text-transform: uppercase;
-    letter-spacing: 1px; color: var(--text3); margin-bottom: 8px;
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--text3); margin-bottom: 7px;
   }
 
   /* ── Category tabs ── */
   .cat-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
   .cat-tab {
-    flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+    flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px;
     background: var(--bg3); color: var(--text2); cursor: pointer;
     font-size: 12px; font-weight: 500; text-align: center;
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    transition: all 0.15s; user-select: none;
+    transition: all 0.12s; user-select: none;
   }
   .cat-tab:hover { background: var(--bg4); }
   .cat-tab.active-claude { background: #102a4c; border-color: var(--accent); color: var(--accent); }
@@ -133,44 +121,46 @@
 
   /* ── Root selector ── */
   .root-select {
-    width: 100%; padding: 5px 8px; background: var(--bg3);
+    width: 100%; padding: 4px 8px; background: var(--bg3);
     border: 1px solid var(--border); border-radius: 6px;
-    color: var(--text); font-size: 11px; margin-bottom: 8px; outline: none;
+    color: var(--text); font-size: 11px; margin-bottom: 6px; outline: none;
   }
-  .root-select:focus { border-color: var(--accent2); }
 
-  /* ── Account list ── */
+  /* ── Account / org list ── */
   .panel-body { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
-  .account-item {
-    padding: 8px 10px; border-radius: 6px; cursor: pointer;
-    border: 1px solid transparent; margin-bottom: 4px; transition: all 0.12s;
-  }
-  .account-item:hover { background: var(--bg3); border-color: var(--border); }
-  .account-item.selected { background: #102a4c; border-color: var(--accent); }
-  .account-name {
-    font-size: 12px; font-weight: 500; color: var(--text);
-    display: flex; align-items: center; gap: 6px;
-  }
-  .account-uuid { font-size: 10px; color: var(--text3); font-family: monospace; margin-top: 2px; }
-  .account-meta { font-size: 10px; color: var(--text3); margin-top: 1px; }
-  .current-badge {
-    font-size: 10px; padding: 1px 5px; background: #0d2318;
-    color: var(--green); border-radius: 10px; border: 1px solid var(--green2);
-  }
 
-  /* ── ChatGPT info ── */
-  .chatgpt-info { padding: 10px 2px; }
-  .chatgpt-info-head {
-    font-size: 12px; font-weight: 600; color: var(--chatgpt); margin-bottom: 6px;
+  .account-group { margin-bottom: 6px; }
+  .account-group-hdr {
+    font-size: 10px; font-family: monospace; color: var(--text3);
+    padding: 4px 6px 2px;
     display: flex; align-items: center; gap: 5px;
   }
+  .current-badge {
+    font-size: 9px; padding: 1px 5px; background: #0d2318;
+    color: var(--green); border-radius: 8px; border: 1px solid var(--green2);
+  }
+  .org-item {
+    padding: 7px 10px 7px 14px; border-radius: 6px;
+    cursor: pointer; border: 1px solid transparent; margin-bottom: 2px;
+    transition: all 0.12s;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .org-item:hover { background: var(--bg3); border-color: var(--border); }
+  .org-item.selected { background: #102a4c; border-color: var(--accent); }
+  .org-uuid { font-size: 11px; font-family: monospace; color: var(--text2); }
+  .org-count { font-size: 10px; color: var(--text3); background: var(--bg3); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; }
+  .org-item.selected .org-count { background: var(--accent2); border-color: var(--accent); color: #fff; }
+
+  /* ── ChatGPT info box ── */
+  .chatgpt-info { padding: 8px 2px; }
+  .chatgpt-info-head { font-size: 12px; font-weight: 600; color: var(--chatgpt); margin-bottom: 5px; }
   .chatgpt-info-desc { font-size: 11px; color: var(--text2); line-height: 1.6; }
-  .chatgpt-stat {
-    margin-top: 10px; padding: 8px 10px; background: var(--bg3);
+  .info-stat {
+    margin-top: 8px; padding: 7px 10px; background: var(--bg3);
     border: 1px solid var(--border); border-radius: 6px;
     font-size: 11px; color: var(--text2);
   }
-  .chatgpt-stat strong { color: var(--chatgpt); }
+  .info-stat strong { color: var(--chatgpt); }
 
   /* ── ChatGPT dest ── */
   .chatgpt-dest-box {
@@ -178,16 +168,16 @@
     border-radius: 6px; margin-bottom: 8px;
   }
   .chatgpt-dest-box .dlabel { font-size: 10px; color: var(--chatgpt); text-transform: uppercase; letter-spacing: 1px; }
-  .chatgpt-dest-box .dpath { font-size: 11px; color: var(--text2); font-family: monospace; margin-top: 4px; }
+  .chatgpt-dest-box .dpath { font-size: 11px; color: var(--text2); font-family: monospace; margin-top: 3px; }
   .chatgpt-dest-box .dnote { font-size: 10px; color: var(--text3); margin-top: 5px; line-height: 1.5; }
 
   /* ── Sessions panel ── */
   .sessions-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
   .sessions-header {
-    padding: 10px 16px 8px; border-bottom: 1px solid var(--border2);
-    flex-shrink: 0; display: flex; align-items: center; gap: 8px; background: var(--bg2);
+    padding: 9px 14px 7px; border-bottom: 1px solid var(--border2);
+    flex-shrink: 0; display: flex; align-items: center; gap: 7px; background: var(--bg2);
   }
-  .sessions-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); }
+  .sessions-title { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text3); }
   .sessions-count {
     font-size: 11px; color: var(--text3); background: var(--bg3);
     padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border);
@@ -199,7 +189,7 @@
   }
   .search-box:focus { border-color: var(--accent2); }
   .select-all-row {
-    padding: 6px 16px; display: flex; align-items: center; gap: 8px;
+    padding: 5px 14px; display: flex; align-items: center; gap: 8px;
     border-bottom: 1px solid var(--border2); background: var(--bg2);
     font-size: 11px; color: var(--text2); flex-shrink: 0;
   }
@@ -207,22 +197,22 @@
 
   /* ── Session items ── */
   .session-item {
-    padding: 8px 10px; border-radius: 6px; display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 10px; border-radius: 6px; display: flex; align-items: flex-start; gap: 8px;
     cursor: pointer; border: 1px solid transparent; margin-bottom: 2px; transition: all 0.12s;
   }
   .session-item:hover { background: var(--bg2); border-color: var(--border2); }
-  .session-item.selected { background: #0d2235; border-color: var(--accent2); }
-  .session-item.selected-chatgpt { background: var(--chatgpt-bg); border-color: var(--chatgpt2); }
+  .session-item.sel-claude { background: #0d2235; border-color: var(--accent2); }
+  .session-item.sel-chatgpt { background: var(--chatgpt-bg); border-color: var(--chatgpt2); }
   .session-check { margin-top: 2px; flex-shrink: 0; cursor: pointer; accent-color: var(--accent); }
   .session-info { flex: 1; min-width: 0; }
   .session-title {
     font-size: 12px; font-weight: 500; color: var(--text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .session-meta { font-size: 10px; color: var(--text3); margin-top: 2px; display: flex; gap: 10px; align-items: center; }
+  .session-meta { font-size: 10px; color: var(--text3); margin-top: 2px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .session-cwd { font-size: 10px; color: var(--text3); font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
   .msg-pill {
-    display: inline-flex; align-items: center; gap: 3px; font-size: 10px;
+    display: inline-flex; align-items: center; gap: 2px; font-size: 10px;
     padding: 1px 5px; border-radius: 10px;
     background: var(--bg3); border: 1px solid var(--border); color: var(--text3); flex-shrink: 0;
   }
@@ -232,19 +222,19 @@
     border: 1px solid var(--border); border-radius: 10px; color: var(--text3); flex-shrink: 0;
   }
 
-  /* ── Empty states ── */
+  /* ── Empty state ── */
   .empty {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 40px 20px; gap: 10px; color: var(--text3); text-align: center;
   }
-  .empty-icon { font-size: 32px; opacity: 0.4; }
+  .empty-icon { font-size: 30px; opacity: 0.35; }
   .empty-text { font-size: 13px; }
-  .empty-hint { font-size: 11px; color: var(--text3); }
+  .empty-hint { font-size: 11px; }
 
   /* ── Toast ── */
   #toast { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; pointer-events: none; }
   .toast-msg {
-    padding: 10px 16px; border-radius: 8px; font-size: 12px; max-width: 360px;
+    padding: 10px 14px; border-radius: 8px; font-size: 12px; max-width: 360px;
     background: var(--bg3); border: 1px solid var(--border); color: var(--text);
     animation: slideIn 0.2s ease; pointer-events: auto;
   }
@@ -256,13 +246,13 @@
   /* ── Overlay ── */
   #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 500; align-items: center; justify-content: center; }
   #overlay.show { display: flex; }
-  .overlay-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 32px 40px; text-align: center; min-width: 300px; }
-  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  .overlay-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 28px 36px; text-align: center; min-width: 280px; }
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .overlay-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .overlay-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
   .overlay-sub { font-size: 12px; color: var(--text2); }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--bg4); }
@@ -273,41 +263,51 @@
 
 <!-- Header -->
 <div class="header">
-  <div class="header-brand">
-    <span class="header-title">CLAUDE XFR</span>
-    <span class="header-sub">by cyberzik · session transfer tool</span>
-  </div>
+  <span class="header-title">CLAUDE XFR</span>
+  <span class="header-sub">by cyberzik · session transfer tool</span>
   <div class="header-spacer"></div>
-  <div class="status-badges" id="statusBadges">
-    <span class="badge">connecting…</span>
-  </div>
+  <div id="statusBadges" style="display:flex;gap:6px"><span class="badge">connecting…</span></div>
 </div>
 
-<!-- Action bar -->
-<div class="action-bar">
-  <span class="action-label">Actions</span>
+<!-- Action bar — context-sensitive -->
+<div class="action-bar" id="actionBar">
 
-  <div id="actClaude" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+  <!-- Claude ↔ Claude -->
+  <div id="actCC" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
     <button class="btn btn-primary" onclick="doTransfer('copy')">⎘ Copy</button>
     <button class="btn btn-danger" onclick="doTransfer('move')">→ Move</button>
     <div class="sep"></div>
     <button class="btn" onclick="doExport()">⬇ Export ZIP</button>
-    <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Import ZIP</button>
-    <input type="file" id="importFile" accept=".zip,.claudexfr.zip" style="display:none" onchange="doImport(this)">
+    <button class="btn" onclick="document.getElementById('importFileCC').click()">⬆ Import ZIP</button>
+    <input type="file" id="importFileCC" accept=".zip,.claudexfr.zip" style="display:none" onchange="doImport(this)">
   </div>
 
-  <div id="actCodexIn" style="display:none;align-items:center;gap:6px">
-    <button class="btn btn-chatgpt" onclick="doCodexImport()">⬇ Import from ChatGPT</button>
-    <span style="font-size:11px;color:var(--text3)">→ write to selected Claude account</span>
+  <!-- ChatGPT → Claude -->
+  <div id="actGC" style="display:none;align-items:center;gap:5px;flex-wrap:wrap">
+    <button class="btn btn-chatgpt" onclick="doCodexImportLive()">⬇ Import from ChatGPT</button>
+    <button class="btn" onclick="document.getElementById('importFileGC').click()">⬆ Import Codex ZIP</button>
+    <input type="file" id="importFileGC" accept=".zip" style="display:none" onchange="doCodexImportZip(this)">
+    <div class="sep"></div>
+    <button class="btn btn-chatgpt" onclick="doCodexExportZip()">⬇ Export Codex ZIP</button>
   </div>
 
-  <div id="actCodexOut" style="display:none;align-items:center;gap:6px">
-    <button class="btn btn-chatgpt" onclick="doCodexWrite()">⬆ Write to ChatGPT</button>
-    <span style="font-size:11px;color:var(--text3)">→ insert into Codex database</span>
+  <!-- Claude → ChatGPT -->
+  <div id="actCG" style="display:none;align-items:center;gap:5px;flex-wrap:wrap">
+    <button class="btn btn-chatgpt" onclick="doCodexWriteLive()">⬆ Write to ChatGPT</button>
+    <div class="sep"></div>
+    <button class="btn" onclick="doExport()">⬇ Export Claude ZIP</button>
   </div>
+
+  <!-- ChatGPT ↔ ChatGPT (source & dest both chatgpt — just export) -->
+  <div id="actGG" style="display:none;align-items:center;gap:5px;flex-wrap:wrap">
+    <button class="btn btn-chatgpt" onclick="doCodexExportZip()">⬇ Export Codex ZIP</button>
+    <button class="btn" onclick="document.getElementById('importFileGG').click()">⬆ Import Codex ZIP to ChatGPT</button>
+    <input type="file" id="importFileGG" accept=".zip" style="display:none" onchange="doCodexImportZipToCodex(this)">
+  </div>
+
 </div>
 
-<!-- Main 3-column layout -->
+<!-- Main layout -->
 <div class="main">
 
   <!-- Source panel -->
@@ -329,18 +329,18 @@
       <div class="chatgpt-info">
         <div class="chatgpt-info-head">◉ Codex / ChatGPT</div>
         <div class="chatgpt-info-desc">Sessions from local Codex desktop app at <code style="color:var(--chatgpt)">~/.codex/</code></div>
-        <div class="chatgpt-stat" id="srcCodexStat">Loading…</div>
+        <div class="info-stat" id="srcCodexStat">Loading…</div>
       </div>
     </div>
   </div>
 
-  <!-- Sessions center panel -->
+  <!-- Sessions center -->
   <div class="sessions-panel">
     <div class="sessions-header">
       <div class="sessions-title" id="sesTitle">Sessions</div>
       <div class="sessions-count" id="sesCount">0</div>
       <div class="sessions-spacer"></div>
-      <input class="search-box" id="searchBox" placeholder="Filter sessions…" oninput="onFilter()">
+      <input class="search-box" id="searchBox" placeholder="Filter…" oninput="onFilter()">
     </div>
     <div class="select-all-row">
       <input type="checkbox" id="selectAllCb" onchange="toggleAll(this.checked)">
@@ -374,17 +374,16 @@
       <div class="chatgpt-dest-box">
         <div class="dlabel">Target Database</div>
         <div class="dpath">~/.codex/thread_history_*.sqlite</div>
-        <div class="dnote">Sessions are inserted directly into the Codex database. Restart ChatGPT/Codex app after import to see them.</div>
+        <div class="dnote">Sessions are inserted into the Codex database. Restart ChatGPT/Codex after import to see them.</div>
       </div>
       <div class="chatgpt-info">
-        <div class="chatgpt-info-desc" id="dstCodexStat">Checking Codex installation…</div>
+        <div class="chatgpt-info-desc" id="dstCodexStat">Checking…</div>
       </div>
     </div>
   </div>
 
 </div>
 
-<!-- Progress overlay -->
 <div id="overlay">
   <div class="overlay-box">
     <div class="spinner"></div>
@@ -392,15 +391,14 @@
     <div class="overlay-sub" id="overlaySub"></div>
   </div>
 </div>
-
 <div id="toast"></div>
 
 <script>
 const S = {
   srcTab: 'claude', dstTab: 'claude',
   srcRootIdx: 0, dstRootIdx: 0,
-  srcAccount: null, dstAccount: null,
-  roots: [],
+  srcAccount: null, srcOrg: null,
+  dstAccount: null, dstOrg: null,
   sessions: [], codexSessions: [],
   selected: new Set(), codexSel: new Set(),
   filter: '',
@@ -417,10 +415,10 @@ async function init() {
 async function loadStatus() {
   try {
     const r = await xfr('/api/status');
-    document.getElementById('statusBadges').innerHTML = `
-      <span class="badge ${r.claude_running ? 'warn' : 'ok'}"><span class="dot"></span> Claude ${r.claude_running ? 'running' : 'closed'}</span>
-      <span class="badge info">v${r.version}</span>
-      <span class="badge">${r.platform}</span>`;
+    document.getElementById('statusBadges').innerHTML =
+      `<span class="badge ${r.claude_running?'warn':'ok'}"><span class="dot"></span> Claude ${r.claude_running?'running':'closed'}</span>` +
+      `<span class="badge info">v${r.version}</span>` +
+      `<span class="badge">${r.platform}</span>`;
   } catch(e) {
     document.getElementById('statusBadges').innerHTML = '<span class="badge warn">offline</span>';
   }
@@ -428,11 +426,9 @@ async function loadStatus() {
 
 async function loadRoots() {
   const r = await xfr('/api/roots');
-  S.roots = r.roots;
   ['srcRootSel','dstRootSel'].forEach(id => {
     document.getElementById(id).innerHTML = r.roots.map((rt, i) =>
-      `<option value="${i}">${trunc(rt.path, 36)}</option>`
-    ).join('');
+      `<option value="${i}">${trunc(rt.path, 36)}</option>`).join('');
   });
 }
 
@@ -440,12 +436,12 @@ async function loadAccounts(side) {
   const idx = side === 'src' ? S.srcRootIdx : S.dstRootIdx;
   const r = await xfr(`/api/accounts?root_idx=${idx}`);
   if (side === 'src') {
-    S.srcAccount = null; S.sessions = []; S.selected.clear();
-    renderAccounts('srcAccounts', r.accounts, 'src');
+    S.srcAccount = null; S.srcOrg = null; S.sessions = []; S.selected.clear();
+    renderAccounts('srcAccounts', r.accounts, r.current_account || null, 'src');
     renderSessions([]);
   } else {
-    S.dstAccount = null;
-    renderAccounts('dstAccounts', r.accounts, 'dst');
+    S.dstAccount = null; S.dstOrg = null;
+    renderAccounts('dstAccounts', r.accounts, r.current_account || null, 'dst');
   }
 }
 
@@ -454,29 +450,32 @@ async function loadCodexSessions() {
     const r = await xfr('/api/codex/sessions');
     S.codexSessions = r.sessions || [];
     const n = r.total;
-    document.getElementById('srcCodexStat').innerHTML = `<strong>${n}</strong> sessions found`;
+    document.getElementById('srcCodexStat').innerHTML = `<strong>${n}</strong> sessions in ~/.codex/`;
     document.getElementById('dstCodexStat').innerHTML = n > 0
-      ? `<span style="color:var(--chatgpt)">✓ Codex database found</span> · ${n} existing sessions`
-      : `<span style="color:var(--orange)">⚠ No Codex sessions found</span>`;
+      ? `<span style="color:var(--chatgpt)">✓ Codex database found</span> · ${n} sessions`
+      : `<span style="color:var(--yellow)">⚠ No Codex sessions found</span>`;
     if (S.srcTab === 'chatgpt') renderCodexSessions();
   } catch(e) {
-    document.getElementById('srcCodexStat').innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    document.getElementById('srcCodexStat').innerHTML = `<span style="color:var(--red)">Error: ${esc(e.message)}</span>`;
   }
 }
 
+// ── Root select ────────────────────────────────────────────────────────────
 function onRootChange(side) {
   const sel = document.getElementById(side === 'src' ? 'srcRootSel' : 'dstRootSel');
   if (side === 'src') S.srcRootIdx = +sel.value;
   else S.dstRootIdx = +sel.value;
   loadAccounts(side);
 }
+document.getElementById('srcRootSel').addEventListener('change', () => onRootChange('src'));
+document.getElementById('dstRootSel').addEventListener('change', () => onRootChange('dst'));
 
 // ── Tab switching ──────────────────────────────────────────────────────────
 function setSrcTab(tab) {
   S.srcTab = tab;
   S.selected.clear(); S.codexSel.clear();
-  document.getElementById('srcTabClaude').className = 'cat-tab' + (tab==='claude' ? ' active-claude' : '');
-  document.getElementById('srcTabGPT').className   = 'cat-tab' + (tab==='chatgpt' ? ' active-chatgpt' : '');
+  document.getElementById('srcTabClaude').className = 'cat-tab' + (tab==='claude'?' active-claude':'');
+  document.getElementById('srcTabGPT').className    = 'cat-tab' + (tab==='chatgpt'?' active-chatgpt':'');
   document.getElementById('srcClaudePane').style.display = tab==='claude'  ? '' : 'none';
   document.getElementById('srcGPTPane').style.display    = tab==='chatgpt' ? '' : 'none';
   if (tab === 'chatgpt') renderCodexSessions();
@@ -486,8 +485,8 @@ function setSrcTab(tab) {
 
 function setDstTab(tab) {
   S.dstTab = tab;
-  document.getElementById('dstTabClaude').className = 'cat-tab' + (tab==='claude'  ? ' active-claude'  : '');
-  document.getElementById('dstTabGPT').className    = 'cat-tab' + (tab==='chatgpt' ? ' active-chatgpt' : '');
+  document.getElementById('dstTabClaude').className = 'cat-tab' + (tab==='claude'?' active-claude':'');
+  document.getElementById('dstTabGPT').className    = 'cat-tab' + (tab==='chatgpt'?' active-chatgpt':'');
   document.getElementById('dstClaudePane').style.display = tab==='claude'  ? '' : 'none';
   document.getElementById('dstGPTPane').style.display    = tab==='chatgpt' ? '' : 'none';
   updateBar();
@@ -495,49 +494,63 @@ function setDstTab(tab) {
 
 function updateBar() {
   const sc = S.srcTab, dc = S.dstTab;
-  document.getElementById('actClaude').style.display   = (sc==='claude'  && dc==='claude')  ? 'flex' : 'none';
-  document.getElementById('actCodexIn').style.display  = (sc==='chatgpt' && dc==='claude')  ? 'flex' : 'none';
-  document.getElementById('actCodexOut').style.display = (sc==='claude'  && dc==='chatgpt') ? 'flex' : 'none';
+  document.getElementById('actCC').style.display = (sc==='claude'  && dc==='claude') ? 'flex' : 'none';
+  document.getElementById('actGC').style.display = (sc==='chatgpt' && dc==='claude') ? 'flex' : 'none';
+  document.getElementById('actCG').style.display = (sc==='claude'  && dc==='chatgpt') ? 'flex' : 'none';
+  document.getElementById('actGG').style.display = (sc==='chatgpt' && dc==='chatgpt') ? 'flex' : 'none';
 }
 
-// ── Accounts ──────────────────────────────────────────────────────────────
-function renderAccounts(cid, accounts, side) {
+// ── Account / org rendering ────────────────────────────────────────────────
+function renderAccounts(cid, accounts, currentAccount, side) {
   const el = document.getElementById(cid);
-  if (!accounts.length) {
+  if (!accounts || !accounts.length) {
     el.innerHTML = '<div class="empty"><div class="empty-text">No accounts found</div></div>';
     return;
   }
-  el.innerHTML = accounts.map(a => `
-    <div class="account-item" id="acc-${side}-${a.uuid}" onclick="pickAccount('${side}','${a.uuid}')">
-      <div class="account-name">
-        ${a.is_current ? '<span class="current-badge">current</span>' : ''}
-        <span>${a.uuid.slice(0,8)}…</span>
+
+  el.innerHTML = accounts.map(acc => {
+    const isCurrent = acc.uuid === currentAccount;
+    const orgs = acc.orgs || [];
+    const orgItems = orgs.map(org =>
+      `<div class="org-item" id="org-${side}-${acc.uuid}-${org.uuid}"
+            onclick="pickOrg('${side}','${acc.uuid}','${org.uuid}')">
+        <span class="org-uuid">${org.uuid.slice(0,8)}…</span>
+        <span class="org-count">${org.session_count}</span>
+      </div>`
+    ).join('');
+
+    return `<div class="account-group">
+      <div class="account-group-hdr">
+        ${esc(acc.uuid.slice(0,8))}…
+        ${isCurrent ? '<span class="current-badge">current</span>' : ''}
       </div>
-      <div class="account-uuid">${a.uuid}</div>
-      ${a.orgs.length ? `<div class="account-meta">org: ${a.orgs[0].slice(0,8)}…</div>` : ''}
-      <div class="account-meta">${a.session_count ?? 0} sessions</div>
-    </div>`
-  ).join('');
+      ${orgItems || '<div style="padding:4px 14px;font-size:10px;color:var(--text3)">no orgs found</div>'}
+    </div>`;
+  }).join('');
 }
 
-async function pickAccount(side, uuid) {
+async function pickOrg(side, accountUuid, orgUuid) {
   if (side === 'src') {
-    S.srcAccount = uuid;
-    document.querySelectorAll('[id^="acc-src-"]').forEach(e => e.classList.remove('selected'));
-    document.getElementById(`acc-src-${uuid}`)?.classList.add('selected');
+    S.srcAccount = accountUuid;
+    S.srcOrg = orgUuid;
+    // Deselect all org items on src side
+    document.querySelectorAll('[id^="org-src-"]').forEach(e => e.classList.remove('selected'));
+    document.getElementById(`org-src-${accountUuid}-${orgUuid}`)?.classList.add('selected');
     await loadSessions();
   } else {
-    S.dstAccount = uuid;
-    document.querySelectorAll('[id^="acc-dst-"]').forEach(e => e.classList.remove('selected'));
-    document.getElementById(`acc-dst-${uuid}`)?.classList.add('selected');
+    S.dstAccount = accountUuid;
+    S.dstOrg = orgUuid;
+    document.querySelectorAll('[id^="org-dst-"]').forEach(e => e.classList.remove('selected'));
+    document.getElementById(`org-dst-${accountUuid}-${orgUuid}`)?.classList.add('selected');
   }
 }
 
 async function loadSessions() {
-  if (!S.srcAccount) return;
+  if (!S.srcAccount || !S.srcOrg) return;
   showOvl('Loading sessions…');
   try {
-    const r = await xfr(`/api/sessions?root_idx=${S.srcRootIdx}&account=${S.srcAccount}&include_archived=true`);
+    const url = `/api/sessions?root_idx=${S.srcRootIdx}&account=${S.srcAccount}&org=${S.srcOrg}&include_archived=true`;
+    const r = await xfr(url);
     S.sessions = r.sessions;
     S.selected.clear();
     renderSessions(S.sessions);
@@ -550,23 +563,24 @@ function renderSessions(all) {
   document.getElementById('sesCount').textContent = all.length;
   const list = document.getElementById('sessionsList');
   if (!all.length) {
-    list.innerHTML = `<div class="empty"><div class="empty-icon">◈</div><div class="empty-text">${S.srcAccount ? 'No sessions found' : 'Select a source account'}</div></div>`;
+    const msg = (S.srcAccount && S.srcOrg) ? 'No sessions found' : 'Select an account and org';
+    list.innerHTML = `<div class="empty"><div class="empty-icon">◈</div><div class="empty-text">${msg}</div></div>`;
     updateSel(); return;
   }
   const q = S.filter.toLowerCase();
-  const vis = q ? all.filter(s => (s.title||'').toLowerCase().includes(q) || (s.cwd||'').toLowerCase().includes(q)) : all;
+  const vis = q ? all.filter(s=>(s.title||'').toLowerCase().includes(q)||(s.cwd||'').toLowerCase().includes(q)) : all;
   list.innerHTML = vis.map(s => {
-    const ck = S.selected.has(s.sessionId);
-    return `<div class="session-item${ck?' selected':''}" onclick="toggleSes('${s.sessionId}')">
-      <input type="checkbox" class="session-check" ${ck?'checked':''} onclick="event.stopPropagation();toggleSes('${s.sessionId}')">
+    const ck = S.selected.has(s.session_id);
+    return `<div class="session-item${ck?' sel-claude':''}" onclick="toggleSes('${s.session_id}')">
+      <input type="checkbox" class="session-check" ${ck?'checked':''} onclick="event.stopPropagation();toggleSes('${s.session_id}')">
       <div class="session-info">
         <div class="session-title">${esc(s.title||'(untitled)')}</div>
         <div class="session-meta">
-          <span>${fmtTs(s.lastActivityAt||s.createdAt)}</span>
-          ${s.cwd ? `<span class="session-cwd">📁 ${esc(s.cwd)}</span>` : ''}
+          <span>${fmtTs(s.last_activity_at||s.created_at)}</span>
+          ${s.cwd?`<span class="session-cwd">📁 ${esc(s.cwd)}</span>`:''}
         </div>
       </div>
-      ${s.isArchived ? '<span class="arch-badge">archived</span>' : ''}
+      ${s.is_archived?'<span class="arch-badge">archived</span>':''}
     </div>`;
   }).join('');
   updateSel();
@@ -578,14 +592,14 @@ function renderCodexSessions() {
   document.getElementById('sesCount').textContent = all.length;
   const list = document.getElementById('sessionsList');
   if (!all.length) {
-    list.innerHTML = `<div class="empty"><div class="empty-icon">●</div><div class="empty-text">No ChatGPT sessions found</div><div class="empty-hint">Install the Codex/ChatGPT desktop app</div></div>`;
+    list.innerHTML = `<div class="empty"><div class="empty-icon">●</div><div class="empty-text">No ChatGPT sessions found</div><div class="empty-hint">Install Codex/ChatGPT desktop app</div></div>`;
     updateSel(); return;
   }
   const q = S.filter.toLowerCase();
-  const vis = q ? all.filter(s => (s.title||'').toLowerCase().includes(q)) : all;
+  const vis = q ? all.filter(s=>(s.title||'').toLowerCase().includes(q)) : all;
   list.innerHTML = vis.map(s => {
     const ck = S.codexSel.has(s.id);
-    return `<div class="session-item${ck?' selected-chatgpt':''}" onclick="toggleGPT('${s.id}')">
+    return `<div class="session-item${ck?' sel-chatgpt':''}" onclick="toggleGPT('${s.id}')">
       <input type="checkbox" class="session-check" ${ck?'checked':''} onclick="event.stopPropagation();toggleGPT('${s.id}')" style="accent-color:var(--chatgpt)">
       <div class="session-info">
         <div class="session-title">${esc(s.title||'(untitled)')}</div>
@@ -599,49 +613,35 @@ function renderCodexSessions() {
   updateSel();
 }
 
-function toggleSes(id) {
-  S.selected.has(id) ? S.selected.delete(id) : S.selected.add(id);
-  renderSessions(S.sessions);
-}
-function toggleGPT(id) {
-  S.codexSel.has(id) ? S.codexSel.delete(id) : S.codexSel.add(id);
-  renderCodexSessions();
-}
+function toggleSes(id) { S.selected.has(id)?S.selected.delete(id):S.selected.add(id); renderSessions(S.sessions); }
+function toggleGPT(id) { S.codexSel.has(id)?S.codexSel.delete(id):S.codexSel.add(id); renderCodexSessions(); }
 function toggleAll(ck) {
-  if (S.srcTab === 'chatgpt') {
-    S.codexSel = ck ? new Set(S.codexSessions.map(s=>s.id)) : new Set();
-    renderCodexSessions();
-  } else {
-    S.selected = ck ? new Set(S.sessions.map(s=>s.sessionId)) : new Set();
-    renderSessions(S.sessions);
-  }
+  if (S.srcTab==='chatgpt') { S.codexSel = ck?new Set(S.codexSessions.map(s=>s.id)):new Set(); renderCodexSessions(); }
+  else { S.selected = ck?new Set(S.sessions.map(s=>s.session_id)):new Set(); renderSessions(S.sessions); }
 }
-function onFilter() {
-  S.filter = document.getElementById('searchBox').value;
-  if (S.srcTab === 'chatgpt') renderCodexSessions();
-  else renderSessions(S.sessions);
-}
+function onFilter() { S.filter=document.getElementById('searchBox').value; S.srcTab==='chatgpt'?renderCodexSessions():renderSessions(S.sessions); }
 function updateSel() {
-  const n = S.srcTab === 'chatgpt' ? S.codexSel.size : S.selected.size;
-  document.getElementById('selCount').textContent = n + ' selected';
-  const total = S.srcTab === 'chatgpt' ? S.codexSessions.length : S.sessions.length;
-  document.getElementById('selectAllCb').checked = total > 0 && n === total;
-  document.getElementById('selectAllCb').indeterminate = n > 0 && n < total;
+  const n = S.srcTab==='chatgpt' ? S.codexSel.size : S.selected.size;
+  document.getElementById('selCount').textContent = n+' selected';
+  const total = S.srcTab==='chatgpt' ? S.codexSessions.length : S.sessions.length;
+  const cb = document.getElementById('selectAllCb');
+  cb.checked = total>0 && n===total;
+  cb.indeterminate = n>0 && n<total;
 }
 
 // ── Transfer actions ───────────────────────────────────────────────────────
 async function doTransfer(mode) {
-  if (!S.srcAccount) return toast('Select a source account', 'error');
-  if (!S.dstAccount) return toast('Select a destination account', 'error');
+  if (!S.srcAccount||!S.srcOrg) return toast('Select a source org', 'error');
+  if (!S.dstAccount||!S.dstOrg) return toast('Select a destination org', 'error');
   if (!S.selected.size) return toast('Select at least one session', 'error');
   showOvl(`${mode==='copy'?'Copying':'Moving'} ${S.selected.size} session(s)…`);
   try {
     const r = await xfr('/api/transfer', {method:'POST', json:{
-      root_idx: S.srcRootIdx, source_account: S.srcAccount,
-      dest_root_idx: S.dstRootIdx, dest_account: S.dstAccount,
-      session_ids: [...S.selected], mode,
+      root_idx:S.srcRootIdx, source_account:S.srcAccount,
+      dest_root_idx:S.dstRootIdx, dest_account:S.dstAccount, dest_org:S.dstOrg,
+      session_ids:[...S.selected], mode,
     }});
-    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    const ok=(r.results||[]).filter(x=>x.status==='ok').length;
     toast(`${ok} session(s) ${mode==='copy'?'copied':'moved'}`, 'success');
     S.selected.clear();
     if (mode==='move') await loadSessions();
@@ -651,7 +651,7 @@ async function doTransfer(mode) {
 }
 
 async function doExport() {
-  if (!S.srcAccount) return toast('Select a source account', 'error');
+  if (!S.srcAccount||!S.srcOrg) return toast('Select a source org', 'error');
   if (!S.selected.size) return toast('Select at least one session', 'error');
   showOvl('Exporting…');
   try {
@@ -660,90 +660,128 @@ async function doExport() {
       body: JSON.stringify({root_idx:S.srcRootIdx, account:S.srcAccount, session_ids:[...S.selected], include_transcripts:true})
     });
     if (!res.ok) throw new Error(await res.text());
-    const blob = await res.blob();
-    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:`claude_sessions_${Date.now()}.claudexfr.zip`});
-    a.click(); URL.revokeObjectURL(a.href);
+    dlBlob(await res.blob(), `claude_sessions_${Date.now()}.claudexfr.zip`);
     toast('Exported', 'success');
   } catch(e) { toast(e.message, 'error'); }
   finally { hideOvl(); }
 }
 
 async function doImport(input) {
-  if (!S.dstAccount) return toast('Select a destination account', 'error');
-  const file = input.files[0]; if (!file) return;
+  if (!S.dstAccount||!S.dstOrg) return toast('Select a destination org', 'error');
+  const file=input.files[0]; if (!file) return;
   showOvl('Importing…');
   try {
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('dest_root_idx', S.dstRootIdx);
-    fd.append('dest_account', S.dstAccount);
-    const res = await fetch('/api/import', {method:'POST', body:fd});
+    const fd=new FormData();
+    fd.append('file',file); fd.append('dest_root_idx',S.dstRootIdx);
+    fd.append('dest_account',S.dstAccount); fd.append('dest_org',S.dstOrg);
+    const res=await fetch('/api/import',{method:'POST',body:fd});
     if (!res.ok) throw new Error(await res.text());
-    const r = await res.json();
-    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    const r=await res.json();
+    const ok=(r.results||[]).filter(x=>x.status==='ok').length;
     toast(`${ok} session(s) imported`, 'success');
-    if (S.srcAccount === S.dstAccount) await loadSessions();
+    if (S.srcAccount===S.dstAccount && S.srcOrg===S.dstOrg) await loadSessions();
   } catch(e) { toast(e.message, 'error'); }
   finally { hideOvl(); input.value=''; }
 }
 
-async function doCodexImport() {
-  if (!S.dstAccount) return toast('Select a destination Claude account', 'error');
-  if (!S.codexSel.size) return toast('Select at least one ChatGPT session', 'error');
-  showOvl(`Importing ${S.codexSel.size} ChatGPT session(s) to Claude…`);
+// ── Codex actions ──────────────────────────────────────────────────────────
+async function doCodexImportLive() {
+  if (!S.dstAccount||!S.dstOrg) return toast('Select a destination Claude org', 'error');
+  const ids=[...S.codexSel];
+  if (!ids.length) return toast('Select at least one ChatGPT session', 'error');
+  showOvl(`Importing ${ids.length} ChatGPT session(s) to Claude…`);
   try {
     const r = await xfr('/api/codex/import', {method:'POST', json:{
-      dest_root_idx: S.dstRootIdx, dest_account: S.dstAccount, limit: 0,
+      dest_root_idx:S.dstRootIdx, dest_account:S.dstAccount, dest_org:S.dstOrg, limit:0,
     }});
-    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
-    toast(`${ok} session(s) imported`, 'success');
+    const ok=(r.results||[]).filter(x=>x.status==='ok').length;
+    toast(`${ok} session(s) imported to Claude`, 'success');
     S.codexSel.clear(); renderCodexSessions();
   } catch(e) { toast(e.message, 'error'); }
   finally { hideOvl(); }
 }
 
-async function doCodexWrite() {
-  if (!S.srcAccount) return toast('Select a source Claude account', 'error');
+async function doCodexExportZip() {
+  const ids=[...S.codexSel];
+  showOvl(`Exporting ${ids.length||S.codexSessions.length} Codex session(s)…`);
+  try {
+    const res=await fetch('/api/codex/export-zip', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({thread_ids: ids})
+    });
+    if (!res.ok) throw new Error(await res.text());
+    dlBlob(await res.blob(), `codex_sessions_${Date.now()}.zip`);
+    toast('Codex ZIP exported — copy to other PC and use "Import Codex ZIP"', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); }
+}
+
+async function doCodexImportZip(input) {
+  if (!S.dstAccount||!S.dstOrg) return toast('Select a destination Claude org', 'error');
+  const file=input.files[0]; if (!file) return;
+  showOvl('Importing Codex ZIP to Claude…');
+  try {
+    const fd=new FormData();
+    fd.append('file',file); fd.append('dest_root_idx',S.dstRootIdx);
+    fd.append('dest_account',S.dstAccount); fd.append('dest_org',S.dstOrg);
+    const res=await fetch('/api/codex/import-zip',{method:'POST',body:fd});
+    if (!res.ok) throw new Error(await res.text());
+    const r=await res.json();
+    const ok=(r.results||[]).filter(x=>x.status==='ok').length;
+    toast(`${ok} Codex session(s) imported to Claude`, 'success');
+    if (S.srcAccount===S.dstAccount && S.srcOrg===S.dstOrg) await loadSessions();
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); input.value=''; }
+}
+
+async function doCodexWriteLive() {
+  if (!S.srcAccount||!S.srcOrg) return toast('Select a source Claude org', 'error');
   if (!S.selected.size) return toast('Select at least one Claude session', 'error');
-  showOvl(`Writing ${S.selected.size} session(s) to ChatGPT…`, 'Inserting into Codex database…');
+  showOvl(`Writing ${S.selected.size} session(s) to ChatGPT…`);
   try {
     const r = await xfr('/api/codex/write', {method:'POST', json:{
-      root_idx: S.srcRootIdx, account: S.srcAccount, session_ids: [...S.selected],
+      root_idx:S.srcRootIdx, account:S.srcAccount, session_ids:[...S.selected],
     }});
-    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    const ok=(r.results||[]).filter(x=>x.status==='ok').length;
     toast(`${ok} session(s) written. Restart Codex/ChatGPT to see them.`, 'success');
     S.selected.clear(); renderSessions(S.sessions);
   } catch(e) { toast(e.message, 'error'); }
   finally { hideOvl(); }
 }
 
+async function doCodexImportZipToCodex(input) {
+  const file=input.files[0]; if (!file) return;
+  toast('Import Codex ZIP to Codex DB not yet implemented — use Import Codex ZIP to Claude instead', 'info');
+  input.value='';
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 async function xfr(url, opts={}) {
-  const o = {method: opts.method||'GET'};
+  const o={method:opts.method||'GET'};
   if (opts.json) { o.headers={'Content-Type':'application/json'}; o.body=JSON.stringify(opts.json); }
-  const res = await fetch(url, o);
+  const res=await fetch(url,o);
   if (!res.ok) {
-    let msg = await res.text();
-    try { msg = JSON.parse(msg).detail || msg; } catch(_){}
+    let msg=await res.text();
+    try { msg=JSON.parse(msg).detail||msg; } catch(_) {}
     throw new Error(msg);
   }
   return res.json();
 }
-function showOvl(t, s='') { document.getElementById('overlayTitle').textContent=t; document.getElementById('overlaySub').textContent=s; document.getElementById('overlay').classList.add('show'); }
+function dlBlob(blob, name) {
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:name});
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function showOvl(t,s='') { document.getElementById('overlayTitle').textContent=t; document.getElementById('overlaySub').textContent=s; document.getElementById('overlay').classList.add('show'); }
 function hideOvl() { document.getElementById('overlay').classList.remove('show'); }
-function toast(msg, type='info') {
-  const el = Object.assign(document.createElement('div'), {className:`toast-msg ${type}`, textContent:msg});
+function toast(msg,type='info') {
+  const el=Object.assign(document.createElement('div'),{className:`toast-msg ${type}`,textContent:msg});
   document.getElementById('toast').appendChild(el);
-  setTimeout(()=>el.remove(), 4500);
+  setTimeout(()=>el.remove(),4800);
 }
-function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function trunc(s, n) { return s.length<=n ? s : '…'+s.slice(-(n-1)); }
-function fmtTs(ts) {
-  if (!ts) return '';
-  const d = new Date(typeof ts==='number' ? ts : ts);
-  return isNaN(d) ? '' : d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-}
-function fmtISO(iso) { return iso ? fmtTs(new Date(iso)) : ''; }
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function trunc(s,n){return s.length<=n?s:'…'+s.slice(-(n-1));}
+function fmtTs(ts){if(!ts)return'';const d=new Date(typeof ts==='number'?ts:ts);return isNaN(d)?'':d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function fmtISO(iso){return iso?fmtTs(new Date(iso)):'';}
 
 init().catch(console.error);
 </script>

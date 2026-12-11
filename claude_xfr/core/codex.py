@@ -577,6 +577,24 @@ def write_claude_to_codex_db(
     }
 
 
+def export_codex_sessions_zip(sessions: list[dict], zip_path: Path) -> None:
+    """Write selected Codex sessions as a portable ZIP for cross-PC transfer.
+
+    Each session becomes a <thread_id>.json file. The JSON includes messages
+    so it can be imported into Claude (via codex_to_claude) on another machine.
+    """
+    import zipfile
+
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for s in sessions:
+            # Strip the in-memory messages list to keep file size reasonable
+            # but keep everything needed for re-import
+            exportable = {k: v for k, v in s.items() if k != "messages"}
+            exportable["messages"] = s.get("messages", [])
+            tid = s.get("id", str(uuid.uuid4()))
+            zf.writestr(f"{tid}.json", json.dumps(exportable, indent=2, ensure_ascii=False))
+
+
 def write_claude_sessions_to_codex(
     sessions,
     transcript_root: Path,
