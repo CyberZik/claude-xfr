@@ -459,6 +459,140 @@ def export_claude_to_codex(
     return results
 
 
+# ── Write: Claude Code → Codex SQLite ────────────────────────────────────────
+
+def write_claude_to_codex_db(
+    claude_session,
+    transcript_root: Path,
+    codex_dir: Path,
+) -> dict:
+    """Insert a Claude Code session into Codex's local SQLite database.
+
+    Creates rows in thread_items / thread_turns / thread_history_projection_state
+    and appends an entry to session_index.jsonl so it appears in Codex UI.
+    """
+    from .session import find_transcript
+
+    db_path = _session_db(codex_dir)
+    if not db_path or not db_path.exists():
+        return {"status": "error", "error": "Codex database not found", "title": getattr(claude_session, "title", "?")}
+
+    transcript_path = find_transcript(claude_session.cli_session_id, transcript_root)
+    if not transcript_path:
+        return {"status": "skipped", "error": "no transcript", "title": claude_session.title}
+
+    messages = _read_claude_transcript(transcript_path)
+    if not messages:
+        return {"status": "skipped", "error": "empty transcript", "title": claude_session.title}
+
+    thread_id = str(uuid.uuid4())
+    turn_id = str(uuid.uuid4())
+    now_ms = int(datetime.now(tz=timezone.utc).timestamp() * 1000)
+
+    conn = sqlite3.connect(str(db_path))
+    try:
+        ordinal = 1
+        first_user_item_id: Optional[str] = None
+        last_agent_item_id: Optional[str] = None
+
+        for i, msg in enumerate(messages):
+            item_id = f"claude-xfr-{i + 1}"
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+
+            if role == "user":
+                item_type = "userMessage"
+                item_json = json.dumps({
+                    "type": "userMessage",
+                    "id": item_id,
+                    "clientId": None,
+                    "content": [{"type": "text", "text": content, "text_elements": []}],
+                })
+                if first_user_item_id is None:
+                    first_user_item_id = item_id
+            elif role == "assistant":
+                item_type = "agentMessage"
+                item_json = json.dumps({
+                    "type": "agentMessage",
+                    "id": item_id,
+                    "text": content,
+                    "phase": "final",
+                    "memoryCitation": None,
+                    "delivery": None,
+                    "questions": None,
+                })
+                last_agent_item_id = item_id
+            else:
+                item_type = "commandExecution"
+                item_json = json.dumps({
+                    "type": "commandExecution",
+                    "id": item_id,
+                    "command": content,
+                    "source": "agent",
+                    "status": "completed",
+                })
+
+            conn.execute(
+                "INSERT OR IGNORE INTO thread_items "
+                "(thread_id, turn_id, item_id, rollout_ordinal, created_at_ms, "
+                " item_json, item_type, updated_at_ordinal) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [thread_id, turn_id, item_id, ordinal, now_ms, item_json, item_type, ordinal],
+            )
+            ordinal += 1
+
+        conn.execute(
+            "INSERT OR IGNORE INTO thread_turns "
+            "(thread_id, turn_id, rollout_ordinal, status, completed_at, "
+            " first_user_item_id, final_agent_item_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [thread_id, turn_id, 1, "completed", now_ms // 1000,
+             first_user_item_id, last_agent_item_id],
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO thread_history_projection_state "
+            "(thread_id, next_rollout_byte_offset, next_rollout_ordinal) "
+            "VALUES (?, ?, ?)",
+            [thread_id, 0, ordinal],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # Append to session_index.jsonl
+    index_path = codex_dir / "session_index.jsonl"
+    entry = {
+        "id": thread_id,
+        "thread_name": claude_session.title or "(imported from Claude)",
+        "updated_at": datetime.now(tz=timezone.utc).isoformat(),
+    }
+    with open(index_path, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
+
+    return {
+        "status": "ok",
+        "thread_id": thread_id,
+        "title": claude_session.title,
+        "message_count": len(messages),
+    }
+
+
+def write_claude_sessions_to_codex(
+    sessions,
+    transcript_root: Path,
+    codex_dir: Path,
+    progress_cb=None,
+) -> list[dict]:
+    """Write multiple Claude Code sessions into Codex desktop SQLite."""
+    results = []
+    for i, session in enumerate(sessions):
+        if progress_cb:
+            progress_cb(session.title, i + 1, len(sessions))
+        result = write_claude_to_codex_db(session, transcript_root, codex_dir)
+        results.append(result)
+    return results
+
+
 # Keep old alias for compatibility
 def find_codex_history_dirs() -> list[Path]:
     return find_codex_dirs()

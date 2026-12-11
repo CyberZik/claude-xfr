@@ -6,767 +6,746 @@
 <title>Claude XFR</title>
 <style>
   :root {
-    --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --bg4: #30363d;
-    --text: #c9d1d9; --text2: #8b949e; --text3: #484f58;
-    --blue: #58a6ff; --blue2: #1f6feb; --blue3: #388bfd;
-    --green: #3fb950; --green2: #238636;
-    --yellow: #d29922; --yellow2: #9a6700;
-    --red: #f85149; --purple: #6e40c9; --purple2: #8b5cf6;
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --bg4: #30363d;
+    --border: #30363d;
+    --border2: #21262d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --accent: #58a6ff;
+    --accent2: #1f6feb;
+    --green: #3fb950;
+    --green2: #238636;
     --orange: #f0883e;
-    --border: #21262d; --border2: #30363d;
-    --radius: 6px;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --yellow: #d29922;
+    --chatgpt: #10a37f;
+    --chatgpt2: #0a4a35;
+    --chatgpt-bg: #071f17;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg); color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    font-size: 14px; height: 100vh; display: flex; flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
+    font-size: 13px;
   }
 
-  /* ── Banner ── */
-  #banner {
-    background: var(--bg2); border-bottom: 1px solid var(--border2);
-    padding: 12px 20px 8px; display: flex; align-items: flex-end;
-    justify-content: space-between; flex-shrink: 0;
-  }
-  #banner-art {
-    font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.2;
-    color: var(--blue); white-space: pre; letter-spacing: 0;
-  }
-  #banner-right { text-align: right; }
-  #byline { color: var(--text3); font-size: 11px; margin-bottom: 2px; }
-  #platform-badge {
-    background: var(--bg3); color: var(--text2); font-size: 11px;
-    padding: 2px 8px; border-radius: 20px; display: inline-block;
-  }
-
-  /* ── Warning bar ── */
-  #warning-bar {
-    background: #3d1f00; color: var(--orange); text-align: center;
-    padding: 6px; font-weight: 600; display: none; flex-shrink: 0;
-  }
-  #warning-bar.show { display: block; }
-
-  /* ── Main layout ── */
-  #main { display: flex; flex: 1; overflow: hidden; }
-
-  /* ── Panels ── */
-  .panel {
-    display: flex; flex-direction: column;
-    border-right: 1px solid var(--border); overflow: hidden;
-  }
-  #source-panel, #dest-panel { width: 230px; min-width: 180px; }
-  #session-panel { flex: 1; border-right: none; border-left: 1px solid var(--border); }
-  #dest-panel { border-right: none; }
-
-  .panel-header {
-    background: var(--bg2); border-bottom: 1px solid var(--border);
-    padding: 8px 12px; font-size: 11px; font-weight: 700; color: var(--blue);
-    text-transform: uppercase; letter-spacing: 0.08em; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .root-label {
-    font-size: 10px; color: var(--text3); padding: 4px 12px;
-    border-bottom: 1px dashed var(--border); background: var(--bg);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* ── Header ── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
     flex-shrink: 0;
   }
-  .account-list { flex: 1; overflow-y: auto; padding: 4px 0; }
-  .account-item {
-    display: flex; align-items: center; padding: 7px 12px; cursor: pointer;
-    border-radius: var(--radius); margin: 1px 6px; color: var(--text);
-    transition: background 0.1s;
+  .header-brand { display: flex; align-items: baseline; gap: 10px; }
+  .header-title {
+    font-size: 18px; font-weight: 700; letter-spacing: 2px;
+    color: var(--accent); font-family: 'Courier New', monospace;
   }
-  .account-item:hover { background: var(--bg3); }
-  .account-item.selected { background: rgba(31,111,235,0.15); color: var(--blue3); }
-  .account-item .dot {
-    width: 8px; height: 8px; border-radius: 50%; margin-right: 8px;
-    background: var(--text3); flex-shrink: 0;
+  .header-sub { font-size: 11px; color: var(--text3); font-family: monospace; }
+  .header-spacer { flex: 1; }
+  .status-badges { display: flex; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 3px 8px; border-radius: 12px;
+    background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
   }
-  .account-item.selected .dot { background: var(--blue3); }
-  .account-item.current .dot { background: var(--green); }
-  .account-item .acc-uuid { font-family: monospace; font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
-  .account-item .acc-you { font-size: 10px; color: var(--green); margin-left: 4px; }
-  .account-item .acc-count { font-size: 11px; color: var(--text3); margin-left: 6px; }
-
-  /* ── Session toolbar ── */
-  #session-toolbar {
-    background: var(--bg2); border-bottom: 1px solid var(--border);
-    padding: 6px 12px; display: flex; align-items: center; gap: 8px;
-    flex-shrink: 0;
-  }
-  #session-count { color: var(--text2); font-size: 12px; flex: 1; }
-  .toolbar-btn {
-    background: var(--bg3); color: var(--text2); border: 1px solid var(--border2);
-    border-radius: var(--radius); padding: 4px 10px; cursor: pointer;
-    font-size: 12px; transition: background 0.1s, color 0.1s;
-  }
-  .toolbar-btn:hover { background: var(--bg4); color: var(--text); }
-  .toolbar-btn.active { color: var(--green); border-color: var(--green); }
-
-  /* ── Session table ── */
-  #session-table-wrap { flex: 1; overflow-y: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  thead th {
-    background: var(--bg2); color: var(--text2); font-weight: 600;
-    font-size: 11px; text-align: left; padding: 8px 12px; position: sticky;
-    top: 0; border-bottom: 1px solid var(--border2); text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  tbody tr { cursor: pointer; transition: background 0.08s; }
-  tbody tr:hover { background: var(--bg2); }
-  tbody tr.selected { background: rgba(31,111,235,0.1); }
-  tbody td { padding: 7px 12px; border-bottom: 1px solid rgba(48,54,61,0.5); vertical-align: middle; }
-  .td-check { width: 24px; color: var(--blue); font-size: 15px; }
-  .td-title { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .td-date { color: var(--text2); white-space: nowrap; font-size: 12px; }
-  .td-cwd { color: var(--text3); font-size: 11px; font-family: monospace; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .td-warn { width: 20px; color: var(--yellow); }
-  .archived-badge { font-size: 10px; color: var(--text3); background: var(--bg3); border-radius: 3px; padding: 1px 5px; margin-left: 6px; }
+  .badge.ok { border-color: var(--green2); color: var(--green); }
+  .badge.warn { border-color: var(--yellow); color: var(--yellow); }
+  .badge.info { border-color: var(--accent2); color: var(--accent); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
   /* ── Action bar ── */
-  #action-bar {
-    background: var(--bg2); border-top: 1px solid var(--border2);
-    padding: 10px 16px; display: flex; align-items: center; gap: 8px;
-    flex-shrink: 0;
+  .action-bar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap;
   }
-  .action-btn {
-    padding: 8px 16px; border: none; border-radius: var(--radius);
-    cursor: pointer; font-weight: 700; font-size: 13px; transition: opacity 0.1s, background 0.1s;
+  .action-label {
+    font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-right: 4px;
   }
-  .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  #copy-btn { background: var(--green2); color: #fff; }
-  #copy-btn:not(:disabled):hover { background: #2ea043; }
-  #move-btn { background: var(--yellow2); color: #fff; }
-  #move-btn:not(:disabled):hover { background: var(--yellow); }
-  #export-btn { background: var(--blue2); color: #fff; }
-  #export-btn:not(:disabled):hover { background: var(--blue3); }
-  #import-btn { background: var(--purple); color: #fff; }
-  #import-btn:hover { background: var(--purple2); }
-  #import-file { display: none; }
-  .spacer { flex: 1; }
-  #status-msg { color: var(--text2); font-size: 12px; max-width: 300px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #status-msg.ok { color: var(--green); }
-  #status-msg.err { color: var(--red); }
-  #status-msg.working { color: var(--orange); }
+  .sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
 
-  /* ── Codex/ChatGPT buttons ── */
-  #action-bar .sep { width: 1px; background: var(--border2); height: 28px; margin: 0 4px; }
-  #codex-import-btn { background: #1a1a2e; color: #10a37f; border: 1px solid #10a37f; }
-  #codex-import-btn:hover { background: #10a37f22; }
-  #codex-export-btn { background: #1a1a2e; color: #10a37f; border: 1px solid #10a37f44; }
-  #codex-export-btn:not(:disabled):hover { background: #10a37f22; }
-  #codex-export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--text); cursor: pointer;
+    font-size: 12px; font-weight: 500; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg4); border-color: var(--accent2); }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--accent2); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #388bfd; }
+  .btn-success { background: var(--green2); border-color: var(--green); color: #fff; }
+  .btn-success:hover { background: #2ea043; }
+  .btn-danger { background: #6b0000; border-color: var(--red); color: #ffa3a3; }
+  .btn-danger:hover { background: #9b0000; }
+  .btn-chatgpt { background: var(--chatgpt-bg); border-color: var(--chatgpt); color: var(--chatgpt); }
+  .btn-chatgpt:hover { background: #0a2e22; }
 
-  /* ── Modal ── */
-  #modal-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,0.7); z-index: 100;
-    align-items: center; justify-content: center;
+  /* ── Main layout ── */
+  .main {
+    display: grid;
+    grid-template-columns: 280px 1fr 280px;
+    flex: 1; overflow: hidden;
   }
-  #modal-overlay.show { display: flex; }
-  #modal {
-    background: var(--bg2); border: 1px solid var(--border2);
-    border-radius: 10px; width: 680px; max-width: 95vw;
-    max-height: 80vh; display: flex; flex-direction: column;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-  }
-  #modal-header {
-    padding: 16px 20px 12px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  #modal-title { font-weight: 700; font-size: 15px; color: var(--text); }
-  #modal-title span { color: #10a37f; }
-  #modal-close {
-    background: none; border: none; color: var(--text3); cursor: pointer;
-    font-size: 20px; line-height: 1; padding: 0 4px;
-  }
-  #modal-close:hover { color: var(--text); }
-  #modal-toolbar {
-    padding: 8px 16px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-    background: var(--bg);
-  }
-  #codex-session-count { font-size: 12px; color: var(--text2); flex: 1; }
-  #modal-body { overflow-y: auto; flex: 1; }
-  .codex-row {
-    display: flex; align-items: center; padding: 9px 16px;
-    border-bottom: 1px solid rgba(48,54,61,0.5);
-    cursor: pointer; transition: background 0.08s;
-  }
-  .codex-row:hover { background: var(--bg3); }
-  .codex-row.selected { background: rgba(16,163,127,0.08); }
-  .codex-check { width: 20px; color: #10a37f; font-size: 15px; flex-shrink: 0; }
-  .codex-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-  .codex-meta { font-size: 11px; color: var(--text3); margin-left: 10px; white-space: nowrap; }
-  .codex-msgs { font-size: 11px; color: var(--text2); margin-left: 8px; }
-  #modal-footer {
-    padding: 12px 16px; border-top: 1px solid var(--border);
-    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
-  }
-  #modal-import-btn {
-    background: #10a37f; color: #fff; border: none;
-    padding: 9px 20px; border-radius: var(--radius);
-    font-weight: 700; font-size: 13px; cursor: pointer;
-  }
-  #modal-import-btn:hover { background: #0d8c6e; }
-  #modal-import-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  #modal-cancel-btn {
-    background: var(--bg3); color: var(--text2); border: 1px solid var(--border2);
-    padding: 8px 16px; border-radius: var(--radius);
-    font-size: 13px; cursor: pointer;
-  }
-  #modal-cancel-btn:hover { background: var(--bg4); }
-  #modal-status { font-size: 12px; color: var(--text2); flex: 1; text-align: right; }
 
-  /* ── Empty state ── */
-  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text3); gap: 8px; }
-  .empty-state .icon { font-size: 36px; }
+  /* ── Side panels ── */
+  .panel {
+    background: var(--bg2); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel:last-child { border-right: none; border-left: 1px solid var(--border); }
 
-  /* ── Scrollbar ── */
-  ::-webkit-scrollbar { width: 6px; }
+  .panel-header { padding: 10px 12px 0; flex-shrink: 0; }
+  .panel-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text3); margin-bottom: 8px;
+  }
+
+  /* ── Category tabs ── */
+  .cat-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .cat-tab {
+    flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg3); color: var(--text2); cursor: pointer;
+    font-size: 12px; font-weight: 500; text-align: center;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all 0.15s; user-select: none;
+  }
+  .cat-tab:hover { background: var(--bg4); }
+  .cat-tab.active-claude { background: #102a4c; border-color: var(--accent); color: var(--accent); }
+  .cat-tab.active-chatgpt { background: var(--chatgpt-bg); border-color: var(--chatgpt); color: var(--chatgpt); }
+
+  /* ── Root selector ── */
+  .root-select {
+    width: 100%; padding: 5px 8px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-size: 11px; margin-bottom: 8px; outline: none;
+  }
+  .root-select:focus { border-color: var(--accent2); }
+
+  /* ── Account list ── */
+  .panel-body { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .account-item {
+    padding: 8px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid transparent; margin-bottom: 4px; transition: all 0.12s;
+  }
+  .account-item:hover { background: var(--bg3); border-color: var(--border); }
+  .account-item.selected { background: #102a4c; border-color: var(--accent); }
+  .account-name {
+    font-size: 12px; font-weight: 500; color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .account-uuid { font-size: 10px; color: var(--text3); font-family: monospace; margin-top: 2px; }
+  .account-meta { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .current-badge {
+    font-size: 10px; padding: 1px 5px; background: #0d2318;
+    color: var(--green); border-radius: 10px; border: 1px solid var(--green2);
+  }
+
+  /* ── ChatGPT info ── */
+  .chatgpt-info { padding: 10px 2px; }
+  .chatgpt-info-head {
+    font-size: 12px; font-weight: 600; color: var(--chatgpt); margin-bottom: 6px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .chatgpt-info-desc { font-size: 11px; color: var(--text2); line-height: 1.6; }
+  .chatgpt-stat {
+    margin-top: 10px; padding: 8px 10px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 6px;
+    font-size: 11px; color: var(--text2);
+  }
+  .chatgpt-stat strong { color: var(--chatgpt); }
+
+  /* ── ChatGPT dest ── */
+  .chatgpt-dest-box {
+    padding: 10px; background: var(--chatgpt-bg); border: 1px solid var(--chatgpt2);
+    border-radius: 6px; margin-bottom: 8px;
+  }
+  .chatgpt-dest-box .dlabel { font-size: 10px; color: var(--chatgpt); text-transform: uppercase; letter-spacing: 1px; }
+  .chatgpt-dest-box .dpath { font-size: 11px; color: var(--text2); font-family: monospace; margin-top: 4px; }
+  .chatgpt-dest-box .dnote { font-size: 10px; color: var(--text3); margin-top: 5px; line-height: 1.5; }
+
+  /* ── Sessions panel ── */
+  .sessions-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .sessions-header {
+    padding: 10px 16px 8px; border-bottom: 1px solid var(--border2);
+    flex-shrink: 0; display: flex; align-items: center; gap: 8px; background: var(--bg2);
+  }
+  .sessions-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); }
+  .sessions-count {
+    font-size: 11px; color: var(--text3); background: var(--bg3);
+    padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .sessions-spacer { flex: 1; }
+  .search-box {
+    padding: 4px 10px; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 20px; color: var(--text); font-size: 12px; width: 180px; outline: none;
+  }
+  .search-box:focus { border-color: var(--accent2); }
+  .select-all-row {
+    padding: 6px 16px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border2); background: var(--bg2);
+    font-size: 11px; color: var(--text2); flex-shrink: 0;
+  }
+  .sessions-list { flex: 1; overflow-y: auto; padding: 4px 8px; }
+
+  /* ── Session items ── */
+  .session-item {
+    padding: 8px 10px; border-radius: 6px; display: flex; align-items: flex-start; gap: 8px;
+    cursor: pointer; border: 1px solid transparent; margin-bottom: 2px; transition: all 0.12s;
+  }
+  .session-item:hover { background: var(--bg2); border-color: var(--border2); }
+  .session-item.selected { background: #0d2235; border-color: var(--accent2); }
+  .session-item.selected-chatgpt { background: var(--chatgpt-bg); border-color: var(--chatgpt2); }
+  .session-check { margin-top: 2px; flex-shrink: 0; cursor: pointer; accent-color: var(--accent); }
+  .session-info { flex: 1; min-width: 0; }
+  .session-title {
+    font-size: 12px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .session-meta { font-size: 10px; color: var(--text3); margin-top: 2px; display: flex; gap: 10px; align-items: center; }
+  .session-cwd { font-size: 10px; color: var(--text3); font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+  .msg-pill {
+    display: inline-flex; align-items: center; gap: 3px; font-size: 10px;
+    padding: 1px 5px; border-radius: 10px;
+    background: var(--bg3); border: 1px solid var(--border); color: var(--text3); flex-shrink: 0;
+  }
+  .msg-pill.gpt { border-color: var(--chatgpt2); color: var(--chatgpt); background: var(--chatgpt-bg); }
+  .arch-badge {
+    font-size: 10px; padding: 1px 5px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 10px; color: var(--text3); flex-shrink: 0;
+  }
+
+  /* ── Empty states ── */
+  .empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 40px 20px; gap: 10px; color: var(--text3); text-align: center;
+  }
+  .empty-icon { font-size: 32px; opacity: 0.4; }
+  .empty-text { font-size: 13px; }
+  .empty-hint { font-size: 11px; color: var(--text3); }
+
+  /* ── Toast ── */
+  #toast { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; pointer-events: none; }
+  .toast-msg {
+    padding: 10px 16px; border-radius: 8px; font-size: 12px; max-width: 360px;
+    background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+    animation: slideIn 0.2s ease; pointer-events: auto;
+  }
+  .toast-msg.success { border-color: var(--green); color: var(--green); background: #0d2318; }
+  .toast-msg.error { border-color: var(--red); color: var(--red); background: #2a0a0a; }
+  .toast-msg.info { border-color: var(--accent2); color: var(--accent); background: #0a1929; }
+  @keyframes slideIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: none; } }
+
+  /* ── Overlay ── */
+  #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 500; align-items: center; justify-content: center; }
+  #overlay.show { display: flex; }
+  .overlay-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 32px 40px; text-align: center; min-width: 300px; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .overlay-sub { font-size: 12px; color: var(--text2); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--bg4); }
+  input[type=checkbox] { width: 14px; height: 14px; cursor: pointer; accent-color: var(--accent); }
 </style>
 </head>
 <body>
 
-<!-- Banner -->
-<div id="banner">
-  <pre id="banner-art"> ██████╗██╗      █████╗ ██╗   ██╗██████╗ ███████╗   ██╗  ██╗███████╗██████╗
-██╔════╝██║     ██╔══██╗██║   ██║██╔══██╗██╔════╝   ╚██╗██╔╝██╔════╝██╔══██╗
-██║     ██║     ███████║██║   ██║██║  ██║█████╗      ╚███╔╝ █████╗  ██████╔╝
-██║     ██║     ██╔══██║██║   ██║██║  ██║██╔══╝      ██╔██╗ ██╔══╝  ██╔══██╗
-╚██████╗███████╗██║  ██║╚██████╔╝██████╔╝███████╗   ██╔╝ ██╗██║     ██║  ██║
- ╚═════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝   ╚═╝  ╚═╝╚═╝     ╚═╝  ╚═╝</pre>
-  <div id="banner-right">
-    <div id="byline">by cyberzik</div>
-    <span id="platform-badge">loading…</span>
+<!-- Header -->
+<div class="header">
+  <div class="header-brand">
+    <span class="header-title">CLAUDE XFR</span>
+    <span class="header-sub">by cyberzik · session transfer tool</span>
   </div>
-</div>
-
-<!-- Warning bar -->
-<div id="warning-bar">⚠ Claude Desktop is running — close it before transferring sessions</div>
-
-<!-- Main -->
-<div id="main">
-
-  <!-- Source panel -->
-  <div class="panel" id="source-panel">
-    <div class="panel-header">
-      Source Account
-      <select id="src-root-select" style="font-size:11px;background:var(--bg3);color:var(--text2);border:none;border-radius:3px;padding:2px 4px;"></select>
-    </div>
-    <div class="root-label" id="src-root-label">—</div>
-    <div class="account-list" id="src-account-list">
-      <div class="empty-state"><span class="icon">⟳</span><span>Loading…</span></div>
-    </div>
-  </div>
-
-  <!-- Session panel -->
-  <div class="panel" id="session-panel">
-    <div id="session-toolbar">
-      <span id="session-count">Select a source account</span>
-      <button class="toolbar-btn" id="sel-all-btn" onclick="selectAll()">☑ All</button>
-      <button class="toolbar-btn" id="sel-none-btn" onclick="deselectAll()">☐ None</button>
-      <button class="toolbar-btn" id="archived-btn" onclick="toggleArchived()">⊙ Archived</button>
-    </div>
-    <div id="session-table-wrap">
-      <div class="empty-state" id="empty-sessions">
-        <span class="icon">📂</span>
-        <span>Select a source account to view sessions</span>
-      </div>
-      <table id="session-table" style="display:none">
-        <thead><tr>
-          <th></th><th>Title</th><th>Last Active</th><th>Working Dir</th><th></th>
-        </tr></thead>
-        <tbody id="session-tbody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Destination panel -->
-  <div class="panel" id="dest-panel">
-    <div class="panel-header">
-      Destination Account
-      <select id="dst-root-select" style="font-size:11px;background:var(--bg3);color:var(--text2);border:none;border-radius:3px;padding:2px 4px;"></select>
-    </div>
-    <div class="root-label" id="dst-root-label">—</div>
-    <div class="account-list" id="dst-account-list">
-      <div class="empty-state"><span class="icon">⟳</span><span>Loading…</span></div>
-    </div>
-  </div>
-
-</div>
-
-<!-- ChatGPT import modal -->
-<div id="modal-overlay">
-  <div id="modal">
-    <div id="modal-header">
-      <span id="modal-title">Import from <span>ChatGPT / Codex</span></span>
-      <button id="modal-close" onclick="closeModal()">✕</button>
-    </div>
-    <div id="modal-toolbar">
-      <span id="codex-session-count">Loading…</span>
-      <button class="toolbar-btn" onclick="codexSelectAll()">☑ All</button>
-      <button class="toolbar-btn" onclick="codexSelectNone()">☐ None</button>
-    </div>
-    <div id="modal-body">
-      <div class="empty-state" id="codex-empty" style="padding:40px 0">
-        <span class="icon">⟳</span><span>Loading Codex sessions…</span>
-      </div>
-    </div>
-    <div id="modal-footer">
-      <button id="modal-import-btn" disabled onclick="doCodexImport()">⬆ Import Selected</button>
-      <button id="modal-cancel-btn" onclick="closeModal()">Cancel</button>
-      <span id="modal-status"></span>
-    </div>
+  <div class="header-spacer"></div>
+  <div class="status-badges" id="statusBadges">
+    <span class="badge">connecting…</span>
   </div>
 </div>
 
 <!-- Action bar -->
-<div id="action-bar">
-  <button class="action-btn" id="copy-btn" disabled onclick="doTransfer('copy')">⬦ COPY</button>
-  <button class="action-btn" id="move-btn" disabled onclick="doTransfer('move')">⇄ MOVE</button>
-  <button class="action-btn" id="export-btn" disabled onclick="doExport()">⬇ EXPORT ZIP</button>
-  <label class="action-btn" id="import-btn" style="cursor:pointer">
-    ⬆ IMPORT ZIP
-    <input type="file" id="import-file" accept=".zip" onchange="doImport(this)">
-  </label>
-  <div class="sep"></div>
-  <button class="action-btn" id="codex-import-btn" onclick="openCodexModal()">🤖 FROM CHATGPT</button>
-  <button class="action-btn" id="codex-export-btn" disabled onclick="doCodexExport()">→ CODEX FORMAT</button>
-  <div class="spacer"></div>
-  <span id="status-msg">● Ready</span>
+<div class="action-bar">
+  <span class="action-label">Actions</span>
+
+  <div id="actClaude" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="doTransfer('copy')">⎘ Copy</button>
+    <button class="btn btn-danger" onclick="doTransfer('move')">→ Move</button>
+    <div class="sep"></div>
+    <button class="btn" onclick="doExport()">⬇ Export ZIP</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Import ZIP</button>
+    <input type="file" id="importFile" accept=".zip,.claudexfr.zip" style="display:none" onchange="doImport(this)">
+  </div>
+
+  <div id="actCodexIn" style="display:none;align-items:center;gap:6px">
+    <button class="btn btn-chatgpt" onclick="doCodexImport()">⬇ Import from ChatGPT</button>
+    <span style="font-size:11px;color:var(--text3)">→ write to selected Claude account</span>
+  </div>
+
+  <div id="actCodexOut" style="display:none;align-items:center;gap:6px">
+    <button class="btn btn-chatgpt" onclick="doCodexWrite()">⬆ Write to ChatGPT</button>
+    <span style="font-size:11px;color:var(--text3)">→ insert into Codex database</span>
+  </div>
 </div>
 
-<script>
-// ── State ──────────────────────────────────────────────────────────────────
-let roots = [];
-let currentAccount = null;
-let srcRootIdx = 0, dstRootIdx = 0;
-let srcAccount = null, dstAccount = null;
-let sessions = [];
-let selectedIds = new Set();
-let showArchived = false;
+<!-- Main 3-column layout -->
+<div class="main">
 
-// ── Init ───────────────────────────────────────────────────────────────────
+  <!-- Source panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Source</div>
+      <div class="cat-tabs">
+        <div class="cat-tab active-claude" id="srcTabClaude" onclick="setSrcTab('claude')">◆ Claude</div>
+        <div class="cat-tab" id="srcTabGPT" onclick="setSrcTab('chatgpt')">● ChatGPT</div>
+      </div>
+    </div>
+
+    <div id="srcClaudePane" class="panel-body" style="padding-top:4px">
+      <select class="root-select" id="srcRootSel" onchange="onRootChange('src')"></select>
+      <div id="srcAccounts"></div>
+    </div>
+
+    <div id="srcGPTPane" class="panel-body" style="display:none; padding-top:4px">
+      <div class="chatgpt-info">
+        <div class="chatgpt-info-head">◉ Codex / ChatGPT</div>
+        <div class="chatgpt-info-desc">Sessions from local Codex desktop app at <code style="color:var(--chatgpt)">~/.codex/</code></div>
+        <div class="chatgpt-stat" id="srcCodexStat">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sessions center panel -->
+  <div class="sessions-panel">
+    <div class="sessions-header">
+      <div class="sessions-title" id="sesTitle">Sessions</div>
+      <div class="sessions-count" id="sesCount">0</div>
+      <div class="sessions-spacer"></div>
+      <input class="search-box" id="searchBox" placeholder="Filter sessions…" oninput="onFilter()">
+    </div>
+    <div class="select-all-row">
+      <input type="checkbox" id="selectAllCb" onchange="toggleAll(this.checked)">
+      <label for="selectAllCb" style="cursor:pointer">Select all</label>
+      <span style="margin-left:auto;color:var(--text3)" id="selCount">0 selected</span>
+    </div>
+    <div class="sessions-list" id="sessionsList">
+      <div class="empty">
+        <div class="empty-icon">◈</div>
+        <div class="empty-text">Select an account to view sessions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Destination panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Destination</div>
+      <div class="cat-tabs">
+        <div class="cat-tab active-claude" id="dstTabClaude" onclick="setDstTab('claude')">◆ Claude</div>
+        <div class="cat-tab" id="dstTabGPT" onclick="setDstTab('chatgpt')">● ChatGPT</div>
+      </div>
+    </div>
+
+    <div id="dstClaudePane" class="panel-body" style="padding-top:4px">
+      <select class="root-select" id="dstRootSel" onchange="onRootChange('dst')"></select>
+      <div id="dstAccounts"></div>
+    </div>
+
+    <div id="dstGPTPane" class="panel-body" style="display:none; padding-top:4px">
+      <div class="chatgpt-dest-box">
+        <div class="dlabel">Target Database</div>
+        <div class="dpath">~/.codex/thread_history_*.sqlite</div>
+        <div class="dnote">Sessions are inserted directly into the Codex database. Restart ChatGPT/Codex app after import to see them.</div>
+      </div>
+      <div class="chatgpt-info">
+        <div class="chatgpt-info-desc" id="dstCodexStat">Checking Codex installation…</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Progress overlay -->
+<div id="overlay">
+  <div class="overlay-box">
+    <div class="spinner"></div>
+    <div class="overlay-title" id="overlayTitle">Working…</div>
+    <div class="overlay-sub" id="overlaySub"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const S = {
+  srcTab: 'claude', dstTab: 'claude',
+  srcRootIdx: 0, dstRootIdx: 0,
+  srcAccount: null, dstAccount: null,
+  roots: [],
+  sessions: [], codexSessions: [],
+  selected: new Set(), codexSel: new Set(),
+  filter: '',
+};
+
+// ── Boot ──────────────────────────────────────────────────────────────────
 async function init() {
   await loadStatus();
   await loadRoots();
-  pollClaude();
+  await Promise.all([loadAccounts('src'), loadAccounts('dst')]);
+  loadCodexSessions();
 }
 
 async function loadStatus() {
   try {
-    const r = await api('/api/status');
-    document.getElementById('platform-badge').textContent = r.platform + ' ' + r.platform_release;
-    currentAccount = r.current_account;
-    if (r.claude_running) document.getElementById('warning-bar').classList.add('show');
-    else document.getElementById('warning-bar').classList.remove('show');
-  } catch(e) { setStatus('err', '✗ Cannot connect to server'); }
+    const r = await xfr('/api/status');
+    document.getElementById('statusBadges').innerHTML = `
+      <span class="badge ${r.claude_running ? 'warn' : 'ok'}"><span class="dot"></span> Claude ${r.claude_running ? 'running' : 'closed'}</span>
+      <span class="badge info">v${r.version}</span>
+      <span class="badge">${r.platform}</span>`;
+  } catch(e) {
+    document.getElementById('statusBadges').innerHTML = '<span class="badge warn">offline</span>';
+  }
 }
 
 async function loadRoots() {
-  const r = await api('/api/roots');
-  roots = r.roots;
-  populateRootSelects();
-  await loadAccounts('src');
-  await loadAccounts('dst');
-}
-
-function populateRootSelects() {
-  ['src','dst'].forEach(side => {
-    const sel = document.getElementById(`${side}-root-select`);
-    sel.innerHTML = roots.map((r,i) => `<option value="${i}">${shortPath(r.path)}</option>`).join('');
-    sel.onchange = () => {
-      if(side==='src') { srcRootIdx = +sel.value; loadAccounts('src'); }
-      else { dstRootIdx = +sel.value; loadAccounts('dst'); }
-    };
+  const r = await xfr('/api/roots');
+  S.roots = r.roots;
+  ['srcRootSel','dstRootSel'].forEach(id => {
+    document.getElementById(id).innerHTML = r.roots.map((rt, i) =>
+      `<option value="${i}">${trunc(rt.path, 36)}</option>`
+    ).join('');
   });
 }
 
 async function loadAccounts(side) {
-  const rootIdx = side==='src' ? srcRootIdx : dstRootIdx;
-  const r = await api(`/api/accounts?root_idx=${rootIdx}`);
-  const listEl = document.getElementById(`${side}-account-list`);
-  const labelEl = document.getElementById(`${side}-root-label`);
-  labelEl.textContent = shortPath(r.root);
+  const idx = side === 'src' ? S.srcRootIdx : S.dstRootIdx;
+  const r = await xfr(`/api/accounts?root_idx=${idx}`);
+  if (side === 'src') {
+    S.srcAccount = null; S.sessions = []; S.selected.clear();
+    renderAccounts('srcAccounts', r.accounts, 'src');
+    renderSessions([]);
+  } else {
+    S.dstAccount = null;
+    renderAccounts('dstAccounts', r.accounts, 'dst');
+  }
+}
 
-  if (!r.accounts.length) {
-    listEl.innerHTML = '<div class="empty-state"><span>No accounts found</span></div>';
+async function loadCodexSessions() {
+  try {
+    const r = await xfr('/api/codex/sessions');
+    S.codexSessions = r.sessions || [];
+    const n = r.total;
+    document.getElementById('srcCodexStat').innerHTML = `<strong>${n}</strong> sessions found`;
+    document.getElementById('dstCodexStat').innerHTML = n > 0
+      ? `<span style="color:var(--chatgpt)">✓ Codex database found</span> · ${n} existing sessions`
+      : `<span style="color:var(--orange)">⚠ No Codex sessions found</span>`;
+    if (S.srcTab === 'chatgpt') renderCodexSessions();
+  } catch(e) {
+    document.getElementById('srcCodexStat').innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+  }
+}
+
+function onRootChange(side) {
+  const sel = document.getElementById(side === 'src' ? 'srcRootSel' : 'dstRootSel');
+  if (side === 'src') S.srcRootIdx = +sel.value;
+  else S.dstRootIdx = +sel.value;
+  loadAccounts(side);
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function setSrcTab(tab) {
+  S.srcTab = tab;
+  S.selected.clear(); S.codexSel.clear();
+  document.getElementById('srcTabClaude').className = 'cat-tab' + (tab==='claude' ? ' active-claude' : '');
+  document.getElementById('srcTabGPT').className   = 'cat-tab' + (tab==='chatgpt' ? ' active-chatgpt' : '');
+  document.getElementById('srcClaudePane').style.display = tab==='claude'  ? '' : 'none';
+  document.getElementById('srcGPTPane').style.display    = tab==='chatgpt' ? '' : 'none';
+  if (tab === 'chatgpt') renderCodexSessions();
+  else renderSessions(S.sessions);
+  updateBar();
+}
+
+function setDstTab(tab) {
+  S.dstTab = tab;
+  document.getElementById('dstTabClaude').className = 'cat-tab' + (tab==='claude'  ? ' active-claude'  : '');
+  document.getElementById('dstTabGPT').className    = 'cat-tab' + (tab==='chatgpt' ? ' active-chatgpt' : '');
+  document.getElementById('dstClaudePane').style.display = tab==='claude'  ? '' : 'none';
+  document.getElementById('dstGPTPane').style.display    = tab==='chatgpt' ? '' : 'none';
+  updateBar();
+}
+
+function updateBar() {
+  const sc = S.srcTab, dc = S.dstTab;
+  document.getElementById('actClaude').style.display   = (sc==='claude'  && dc==='claude')  ? 'flex' : 'none';
+  document.getElementById('actCodexIn').style.display  = (sc==='chatgpt' && dc==='claude')  ? 'flex' : 'none';
+  document.getElementById('actCodexOut').style.display = (sc==='claude'  && dc==='chatgpt') ? 'flex' : 'none';
+}
+
+// ── Accounts ──────────────────────────────────────────────────────────────
+function renderAccounts(cid, accounts, side) {
+  const el = document.getElementById(cid);
+  if (!accounts.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-text">No accounts found</div></div>';
     return;
   }
+  el.innerHTML = accounts.map(a => `
+    <div class="account-item" id="acc-${side}-${a.uuid}" onclick="pickAccount('${side}','${a.uuid}')">
+      <div class="account-name">
+        ${a.is_current ? '<span class="current-badge">current</span>' : ''}
+        <span>${a.uuid.slice(0,8)}…</span>
+      </div>
+      <div class="account-uuid">${a.uuid}</div>
+      ${a.orgs.length ? `<div class="account-meta">org: ${a.orgs[0].slice(0,8)}…</div>` : ''}
+      <div class="account-meta">${a.session_count ?? 0} sessions</div>
+    </div>`
+  ).join('');
+}
 
-  listEl.innerHTML = r.accounts.map(acc => {
-    const shortId = acc.uuid.substring(0,8) + '…';
-    const youBadge = acc.is_current ? '<span class="acc-you">you</span>' : '';
-    const cls = ['account-item', acc.is_current ? 'current' : ''].join(' ');
-    return `<div class="${cls}" data-uuid="${acc.uuid}" data-side="${side}" onclick="selectAccount('${side}', '${acc.uuid}', this)">
-      <div class="dot"></div>
-      <span class="acc-uuid" title="${acc.uuid}">${shortId}${youBadge}</span>
-      <span class="acc-count">${acc.session_count}</span>
+async function pickAccount(side, uuid) {
+  if (side === 'src') {
+    S.srcAccount = uuid;
+    document.querySelectorAll('[id^="acc-src-"]').forEach(e => e.classList.remove('selected'));
+    document.getElementById(`acc-src-${uuid}`)?.classList.add('selected');
+    await loadSessions();
+  } else {
+    S.dstAccount = uuid;
+    document.querySelectorAll('[id^="acc-dst-"]').forEach(e => e.classList.remove('selected'));
+    document.getElementById(`acc-dst-${uuid}`)?.classList.add('selected');
+  }
+}
+
+async function loadSessions() {
+  if (!S.srcAccount) return;
+  showOvl('Loading sessions…');
+  try {
+    const r = await xfr(`/api/sessions?root_idx=${S.srcRootIdx}&account=${S.srcAccount}&include_archived=true`);
+    S.sessions = r.sessions;
+    S.selected.clear();
+    renderSessions(S.sessions);
+  } finally { hideOvl(); }
+}
+
+// ── Session rendering ──────────────────────────────────────────────────────
+function renderSessions(all) {
+  document.getElementById('sesTitle').textContent = 'Sessions';
+  document.getElementById('sesCount').textContent = all.length;
+  const list = document.getElementById('sessionsList');
+  if (!all.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">◈</div><div class="empty-text">${S.srcAccount ? 'No sessions found' : 'Select a source account'}</div></div>`;
+    updateSel(); return;
+  }
+  const q = S.filter.toLowerCase();
+  const vis = q ? all.filter(s => (s.title||'').toLowerCase().includes(q) || (s.cwd||'').toLowerCase().includes(q)) : all;
+  list.innerHTML = vis.map(s => {
+    const ck = S.selected.has(s.sessionId);
+    return `<div class="session-item${ck?' selected':''}" onclick="toggleSes('${s.sessionId}')">
+      <input type="checkbox" class="session-check" ${ck?'checked':''} onclick="event.stopPropagation();toggleSes('${s.sessionId}')">
+      <div class="session-info">
+        <div class="session-title">${esc(s.title||'(untitled)')}</div>
+        <div class="session-meta">
+          <span>${fmtTs(s.lastActivityAt||s.createdAt)}</span>
+          ${s.cwd ? `<span class="session-cwd">📁 ${esc(s.cwd)}</span>` : ''}
+        </div>
+      </div>
+      ${s.isArchived ? '<span class="arch-badge">archived</span>' : ''}
     </div>`;
   }).join('');
-}
-
-function selectAccount(side, uuid, el) {
-  const listEl = el.closest('.account-list');
-  listEl.querySelectorAll('.account-item').forEach(i => i.classList.remove('selected'));
-  el.classList.add('selected');
-  if (side==='src') {
-    srcAccount = uuid;
-    selectedIds.clear();
-    loadSessions();
-  } else {
-    dstAccount = uuid;
-    updateButtons();
-  }
-}
-
-// ── Sessions ───────────────────────────────────────────────────────────────
-async function loadSessions() {
-  if (!srcAccount) return;
-  setStatus('working', '… Loading sessions…');
-  try {
-    const r = await api(`/api/sessions?root_idx=${srcRootIdx}&account=${srcAccount}&include_archived=${showArchived}`);
-    sessions = r.sessions;
-    renderSessions();
-    setStatus('', `● ${sessions.length} session(s)`);
-  } catch(e) {
-    setStatus('err', '✗ Failed to load sessions');
-  }
-}
-
-function renderSessions() {
-  const tbody = document.getElementById('session-tbody');
-  const table = document.getElementById('session-table');
-  const empty = document.getElementById('empty-sessions');
-  const countEl = document.getElementById('session-count');
-
-  if (!sessions.length) {
-    table.style.display = 'none';
-    empty.style.display = 'flex';
-    empty.innerHTML = '<span class="icon">🗂️</span><span>No sessions found</span>';
-    countEl.textContent = '0 sessions';
-    return;
-  }
-
-  table.style.display = '';
-  empty.style.display = 'none';
-
-  const selCount = selectedIds.size;
-  countEl.textContent = `${sessions.length} session${sessions.length!==1?'s':''} · ${selCount} selected`;
-
-  tbody.innerHTML = sessions.map(s => {
-    const sel = selectedIds.has(s.session_id);
-    const check = sel ? '☑' : '☐';
-    const date = s.last_activity_at ? s.last_activity_at.substring(0,10) : '—';
-    const cwd = s.cwd ? s.cwd.substring(s.cwd.length-32) : '—';
-    const warn = !s.is_transferable ? '⚠' : '';
-    const arch = s.is_archived ? '<span class="archived-badge">archived</span>' : '';
-    const selCls = sel ? 'selected' : '';
-    const title = escHtml(s.title.substring(0,60));
-    return `<tr class="${selCls}" data-id="${s.session_id}" onclick="toggleRow('${s.session_id}')">
-      <td class="td-check">${check}</td>
-      <td class="td-title">${title}${arch}</td>
-      <td class="td-date">${date}</td>
-      <td class="td-cwd" title="${escHtml(s.cwd)}">${escHtml(cwd)}</td>
-      <td class="td-warn" title="${s.is_transferable ? '' : 'Has scheduled task — cannot transfer'}">${warn}</td>
-    </tr>`;
-  }).join('');
-  updateButtons();
-}
-
-function toggleRow(id) {
-  if (selectedIds.has(id)) selectedIds.delete(id);
-  else selectedIds.add(id);
-  renderSessions();
-}
-
-function selectAll() {
-  sessions.forEach(s => selectedIds.add(s.session_id));
-  renderSessions();
-}
-
-function deselectAll() {
-  selectedIds.clear();
-  renderSessions();
-}
-
-function toggleArchived() {
-  showArchived = !showArchived;
-  const btn = document.getElementById('archived-btn');
-  btn.classList.toggle('active', showArchived);
-  loadSessions();
-}
-
-// ── Actions ────────────────────────────────────────────────────────────────
-async function doTransfer(mode) {
-  const ids = [...selectedIds];
-  if (!ids.length || !srcAccount || !dstAccount) return;
-  if (srcAccount === dstAccount) { setStatus('err', '✗ Source and destination are the same'); return; }
-
-  setStatus('working', `… ${mode === 'copy' ? 'Copying' : 'Moving'} ${ids.length} session(s)…`);
-  try {
-    const r = await api('/api/transfer', 'POST', {
-      root_idx: srcRootIdx, source_account: srcAccount,
-      dest_root_idx: dstRootIdx, dest_account: dstAccount,
-      session_ids: ids, mode,
-    });
-    const ok = r.results.filter(x=>x.status==='ok').length;
-    const err = r.results.filter(x=>x.status==='error').length;
-    setStatus('ok', `✓ ${mode}: ${ok} ok${err?`, ${err} failed`:''}`);
-    if (mode==='move') selectedIds.clear();
-    loadSessions();
-  } catch(e) {
-    setStatus('err', '✗ ' + e.message);
-  }
-}
-
-async function doExport() {
-  const ids = [...selectedIds];
-  if (!ids.length || !srcAccount) return;
-  setStatus('working', `… Exporting ${ids.length} session(s)…`);
-  try {
-    const res = await fetch('/api/export', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ root_idx: srcRootIdx, account: srcAccount, session_ids: ids }),
-    });
-    if (!res.ok) throw new Error(await res.text());
-    const blob = await res.blob();
-    const disp = res.headers.get('Content-Disposition') || '';
-    const fname = disp.match(/filename="([^"]+)"/)?.[1] || 'sessions.claudexfr.zip';
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href=url; a.download=fname; a.click();
-    URL.revokeObjectURL(url);
-    setStatus('ok', '✓ Exported — check your Downloads');
-  } catch(e) {
-    setStatus('err', '✗ Export failed: ' + e.message);
-  }
-}
-
-async function doImport(input) {
-  const file = input.files[0];
-  if (!file || !dstAccount) {
-    if(!dstAccount) setStatus('err','✗ Select a destination account first');
-    input.value=''; return;
-  }
-  setStatus('working', `… Importing from ${file.name}…`);
-  const fd = new FormData();
-  fd.append('file', file);
-  try {
-    const res = await fetch(`/api/import?dest_root_idx=${dstRootIdx}&dest_account=${dstAccount}`, {method:'POST',body:fd});
-    if (!res.ok) throw new Error(await res.text());
-    const r = await res.json();
-    const ok = r.results.filter(x=>x.status==='ok').length;
-    setStatus('ok', `✓ Imported ${ok} session(s)`);
-    if (dstAccount === srcAccount) loadSessions();
-  } catch(e) {
-    setStatus('err', '✗ Import failed: ' + e.message);
-  }
-  input.value='';
-}
-
-// ── UI helpers ─────────────────────────────────────────────────────────────
-function updateButtons() {
-  const hasSel = selectedIds.size > 0;
-  const canTransfer = hasSel && srcAccount && dstAccount && srcAccount!==dstAccount;
-  document.getElementById('copy-btn').disabled = !canTransfer;
-  document.getElementById('move-btn').disabled = !canTransfer;
-  document.getElementById('export-btn').disabled = !hasSel;
-  document.getElementById('codex-export-btn').disabled = !hasSel;
-}
-
-// ── Codex / ChatGPT ────────────────────────────────────────────────────────
-let codexSessions = [];
-let codexSelectedIds = new Set();
-
-async function openCodexModal() {
-  document.getElementById('modal-overlay').classList.add('show');
-  document.getElementById('codex-empty').style.display = 'flex';
-  document.getElementById('codex-empty').innerHTML = '<span class="icon">⟳</span><span>Loading Codex / ChatGPT sessions…</span>';
-  document.getElementById('modal-status').textContent = '';
-  document.getElementById('modal-import-btn').disabled = true;
-  codexSessions = [];
-  codexSelectedIds = new Set();
-
-  try {
-    const r = await api('/api/codex/sessions');
-    codexSessions = r.sessions || [];
-    renderCodexSessions();
-    if (!codexSessions.length) {
-      document.getElementById('codex-session-count').textContent = 'No Codex sessions found on this machine';
-    }
-  } catch(e) {
-    document.getElementById('codex-empty').innerHTML = `<span class="icon">✗</span><span>Failed to load: ${escHtml(e.message)}</span>`;
-    document.getElementById('codex-session-count').textContent = 'Error';
-  }
-}
-
-function closeModal() {
-  document.getElementById('modal-overlay').classList.remove('show');
+  updateSel();
 }
 
 function renderCodexSessions() {
-  const body = document.getElementById('modal-body');
-  const empty = document.getElementById('codex-empty');
-
-  if (!codexSessions.length) {
-    empty.style.display = 'flex';
-    empty.innerHTML = '<span class="icon">🤖</span><span>No local Codex / ChatGPT sessions found</span>';
-    document.getElementById('codex-session-count').textContent = '0 sessions';
-    return;
+  document.getElementById('sesTitle').textContent = 'ChatGPT Sessions';
+  const all = S.codexSessions;
+  document.getElementById('sesCount').textContent = all.length;
+  const list = document.getElementById('sessionsList');
+  if (!all.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">●</div><div class="empty-text">No ChatGPT sessions found</div><div class="empty-hint">Install the Codex/ChatGPT desktop app</div></div>`;
+    updateSel(); return;
   }
-
-  empty.style.display = 'none';
-  const sel = codexSelectedIds.size;
-  document.getElementById('codex-session-count').textContent =
-    `${codexSessions.length} session${codexSessions.length!==1?'s':''} · ${sel} selected`;
-  document.getElementById('modal-import-btn').disabled = sel === 0 || !dstAccount;
-
-  const rows = codexSessions.map((s, i) => {
-    const checked = codexSelectedIds.has(i);
-    const date = (s.last_activity_at || s.updated_at || '').substring(0, 10) || '—';
-    const title = escHtml((s.title || s.thread_name || '(untitled)').substring(0, 60));
-    const msgs = s.message_count || 0;
-    const cls = checked ? 'codex-row selected' : 'codex-row';
-    return `<div class="${cls}" data-idx="${i}" onclick="toggleCodexRow(${i})">
-      <span class="codex-check">${checked ? '☑' : '☐'}</span>
-      <span class="codex-title">${title}</span>
-      <span class="codex-msgs">${msgs} msgs</span>
-      <span class="codex-meta">${date}</span>
+  const q = S.filter.toLowerCase();
+  const vis = q ? all.filter(s => (s.title||'').toLowerCase().includes(q)) : all;
+  list.innerHTML = vis.map(s => {
+    const ck = S.codexSel.has(s.id);
+    return `<div class="session-item${ck?' selected-chatgpt':''}" onclick="toggleGPT('${s.id}')">
+      <input type="checkbox" class="session-check" ${ck?'checked':''} onclick="event.stopPropagation();toggleGPT('${s.id}')" style="accent-color:var(--chatgpt)">
+      <div class="session-info">
+        <div class="session-title">${esc(s.title||'(untitled)')}</div>
+        <div class="session-meta">
+          <span>${fmtISO(s.updated_at||s.created_at)}</span>
+          <span class="msg-pill gpt">◉ ${s.message_count}</span>
+        </div>
+      </div>
     </div>`;
   }).join('');
+  updateSel();
+}
 
-  // Replace body content (keep empty-state element hidden)
-  let container = document.getElementById('codex-rows-container');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'codex-rows-container';
-    body.appendChild(container);
+function toggleSes(id) {
+  S.selected.has(id) ? S.selected.delete(id) : S.selected.add(id);
+  renderSessions(S.sessions);
+}
+function toggleGPT(id) {
+  S.codexSel.has(id) ? S.codexSel.delete(id) : S.codexSel.add(id);
+  renderCodexSessions();
+}
+function toggleAll(ck) {
+  if (S.srcTab === 'chatgpt') {
+    S.codexSel = ck ? new Set(S.codexSessions.map(s=>s.id)) : new Set();
+    renderCodexSessions();
+  } else {
+    S.selected = ck ? new Set(S.sessions.map(s=>s.sessionId)) : new Set();
+    renderSessions(S.sessions);
   }
-  container.innerHTML = rows;
+}
+function onFilter() {
+  S.filter = document.getElementById('searchBox').value;
+  if (S.srcTab === 'chatgpt') renderCodexSessions();
+  else renderSessions(S.sessions);
+}
+function updateSel() {
+  const n = S.srcTab === 'chatgpt' ? S.codexSel.size : S.selected.size;
+  document.getElementById('selCount').textContent = n + ' selected';
+  const total = S.srcTab === 'chatgpt' ? S.codexSessions.length : S.sessions.length;
+  document.getElementById('selectAllCb').checked = total > 0 && n === total;
+  document.getElementById('selectAllCb').indeterminate = n > 0 && n < total;
 }
 
-function toggleCodexRow(idx) {
-  if (codexSelectedIds.has(idx)) codexSelectedIds.delete(idx);
-  else codexSelectedIds.add(idx);
-  renderCodexSessions();
-}
-
-function codexSelectAll() {
-  codexSessions.forEach((_, i) => codexSelectedIds.add(i));
-  renderCodexSessions();
-}
-
-function codexSelectNone() {
-  codexSelectedIds.clear();
-  renderCodexSessions();
-}
-
-async function doCodexImport() {
-  if (!dstAccount) {
-    document.getElementById('modal-status').textContent = '✗ Select a destination account first';
-    document.getElementById('modal-status').style.color = 'var(--red)';
-    return;
-  }
-  const toImport = codexSessions.filter((_, i) => codexSelectedIds.has(i));
-  if (!toImport.length) return;
-
-  document.getElementById('modal-import-btn').disabled = true;
-  document.getElementById('modal-status').textContent = `… Importing ${toImport.length} session(s)…`;
-  document.getElementById('modal-status').style.color = 'var(--orange)';
-
+// ── Transfer actions ───────────────────────────────────────────────────────
+async function doTransfer(mode) {
+  if (!S.srcAccount) return toast('Select a source account', 'error');
+  if (!S.dstAccount) return toast('Select a destination account', 'error');
+  if (!S.selected.size) return toast('Select at least one session', 'error');
+  showOvl(`${mode==='copy'?'Copying':'Moving'} ${S.selected.size} session(s)…`);
   try {
-    const r = await api('/api/codex/import', 'POST', {
-      dest_root_idx: dstRootIdx,
-      dest_account: dstAccount,
-      limit: 0,
-    });
+    const r = await xfr('/api/transfer', {method:'POST', json:{
+      root_idx: S.srcRootIdx, source_account: S.srcAccount,
+      dest_root_idx: S.dstRootIdx, dest_account: S.dstAccount,
+      session_ids: [...S.selected], mode,
+    }});
     const ok = (r.results||[]).filter(x=>x.status==='ok').length;
-    const err = (r.results||[]).filter(x=>x.status==='error').length;
-    document.getElementById('modal-status').textContent = `✓ Imported ${ok} session(s)${err?`, ${err} failed`:''}`;
-    document.getElementById('modal-status').style.color = 'var(--green)';
-    if (dstAccount === srcAccount) loadSessions();
-    setStatus('ok', `✓ Imported ${ok} ChatGPT session(s) → Claude Code`);
-  } catch(e) {
-    document.getElementById('modal-status').textContent = '✗ ' + e.message;
-    document.getElementById('modal-status').style.color = 'var(--red)';
-    document.getElementById('modal-import-btn').disabled = false;
-  }
+    toast(`${ok} session(s) ${mode==='copy'?'copied':'moved'}`, 'success');
+    S.selected.clear();
+    if (mode==='move') await loadSessions();
+    else renderSessions(S.sessions);
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); }
 }
 
-async function doCodexExport() {
-  const ids = [...selectedIds];
-  if (!ids.length || !srcAccount) return;
-  setStatus('working', `… Exporting ${ids.length} session(s) to Codex format…`);
+async function doExport() {
+  if (!S.srcAccount) return toast('Select a source account', 'error');
+  if (!S.selected.size) return toast('Select at least one session', 'error');
+  showOvl('Exporting…');
   try {
-    const res = await fetch('/api/codex/export', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ root_idx: srcRootIdx, account: srcAccount, session_ids: ids }),
+    const res = await fetch('/api/export', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({root_idx:S.srcRootIdx, account:S.srcAccount, session_ids:[...S.selected], include_transcripts:true})
     });
     if (!res.ok) throw new Error(await res.text());
     const blob = await res.blob();
-    const disp = res.headers.get('Content-Disposition') || '';
-    const fname = disp.match(/filename="([^"]+)"/)?.[1] || 'codex_sessions.zip';
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href=url; a.download=fname; a.click();
-    URL.revokeObjectURL(url);
-    setStatus('ok', '✓ Exported to Codex format — check your Downloads');
-  } catch(e) {
-    setStatus('err', '✗ Codex export failed: ' + e.message);
+    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:`claude_sessions_${Date.now()}.claudexfr.zip`});
+    a.click(); URL.revokeObjectURL(a.href);
+    toast('Exported', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); }
+}
+
+async function doImport(input) {
+  if (!S.dstAccount) return toast('Select a destination account', 'error');
+  const file = input.files[0]; if (!file) return;
+  showOvl('Importing…');
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('dest_root_idx', S.dstRootIdx);
+    fd.append('dest_account', S.dstAccount);
+    const res = await fetch('/api/import', {method:'POST', body:fd});
+    if (!res.ok) throw new Error(await res.text());
+    const r = await res.json();
+    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    toast(`${ok} session(s) imported`, 'success');
+    if (S.srcAccount === S.dstAccount) await loadSessions();
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); input.value=''; }
+}
+
+async function doCodexImport() {
+  if (!S.dstAccount) return toast('Select a destination Claude account', 'error');
+  if (!S.codexSel.size) return toast('Select at least one ChatGPT session', 'error');
+  showOvl(`Importing ${S.codexSel.size} ChatGPT session(s) to Claude…`);
+  try {
+    const r = await xfr('/api/codex/import', {method:'POST', json:{
+      dest_root_idx: S.dstRootIdx, dest_account: S.dstAccount, limit: 0,
+    }});
+    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    toast(`${ok} session(s) imported`, 'success');
+    S.codexSel.clear(); renderCodexSessions();
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); }
+}
+
+async function doCodexWrite() {
+  if (!S.srcAccount) return toast('Select a source Claude account', 'error');
+  if (!S.selected.size) return toast('Select at least one Claude session', 'error');
+  showOvl(`Writing ${S.selected.size} session(s) to ChatGPT…`, 'Inserting into Codex database…');
+  try {
+    const r = await xfr('/api/codex/write', {method:'POST', json:{
+      root_idx: S.srcRootIdx, account: S.srcAccount, session_ids: [...S.selected],
+    }});
+    const ok = (r.results||[]).filter(x=>x.status==='ok').length;
+    toast(`${ok} session(s) written. Restart Codex/ChatGPT to see them.`, 'success');
+    S.selected.clear(); renderSessions(S.sessions);
+  } catch(e) { toast(e.message, 'error'); }
+  finally { hideOvl(); }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+async function xfr(url, opts={}) {
+  const o = {method: opts.method||'GET'};
+  if (opts.json) { o.headers={'Content-Type':'application/json'}; o.body=JSON.stringify(opts.json); }
+  const res = await fetch(url, o);
+  if (!res.ok) {
+    let msg = await res.text();
+    try { msg = JSON.parse(msg).detail || msg; } catch(_){}
+    throw new Error(msg);
   }
+  return res.json();
 }
-
-// Close modal on overlay click
-document.getElementById('modal-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('modal-overlay')) closeModal();
-});
-
-function setStatus(cls, msg) {
-  const el = document.getElementById('status-msg');
-  el.className = cls || '';
-  el.textContent = msg || '● Ready';
+function showOvl(t, s='') { document.getElementById('overlayTitle').textContent=t; document.getElementById('overlaySub').textContent=s; document.getElementById('overlay').classList.add('show'); }
+function hideOvl() { document.getElementById('overlay').classList.remove('show'); }
+function toast(msg, type='info') {
+  const el = Object.assign(document.createElement('div'), {className:`toast-msg ${type}`, textContent:msg});
+  document.getElementById('toast').appendChild(el);
+  setTimeout(()=>el.remove(), 4500);
 }
-
-function shortPath(p) {
-  const home = p.match(/^[A-Z]:\\Users\\[^\\]+|^\/Users\/[^\/]+|^\/home\/[^\/]+/)?.[0];
-  if (home) return '~' + p.substring(home.length).substring(0,22);
-  return p.substring(p.length-24);
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function trunc(s, n) { return s.length<=n ? s : '…'+s.slice(-(n-1)); }
+function fmtTs(ts) {
+  if (!ts) return '';
+  const d = new Date(typeof ts==='number' ? ts : ts);
+  return isNaN(d) ? '' : d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 }
+function fmtISO(iso) { return iso ? fmtTs(new Date(iso)) : ''; }
 
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-async function api(url, method='GET', body=null) {
-  const opts = { method, headers: {'Content-Type':'application/json'} };
-  if (body) opts.body = JSON.stringify(body);
-  const r = await fetch(url, opts);
-  if (!r.ok) {
-    const txt = await r.text();
-    let detail;
-    try { detail = JSON.parse(txt).detail; } catch { detail = txt; }
-    throw new Error(detail || `HTTP ${r.status}`);
-  }
-  return r.json();
-}
-
-function pollClaude() {
-  setInterval(async () => {
-    try {
-      const r = await api('/api/status');
-      if (r.claude_running) document.getElementById('warning-bar').classList.add('show');
-      else document.getElementById('warning-bar').classList.remove('show');
-    } catch {}
-  }, 8000);
-}
-
-init();
+init().catch(console.error);
 </script>
 </body>
 </html>

@@ -33,6 +33,8 @@ from claude_xfr.core import (
     find_codex_history_dirs,
     import_codex_sessions,
     export_claude_to_codex,
+    find_codex_dirs,
+    write_claude_sessions_to_codex,
 )
 from claude_xfr import __version__
 
@@ -298,12 +300,13 @@ def get_codex_sessions():
     sessions = find_codex_sessions()
     result = [
         {
+            "id": s["id"],
             "title": s["title"],
             "message_count": s["message_count"],
-            "created_at": s["created_at"],
-            "last_activity_at": s["last_activity_at"],
-            "cwd": s["cwd"],
-            "path": str(s["path"]),
+            "created_at": s.get("created_at", ""),
+            "updated_at": s.get("updated_at", ""),
+            "cwd": s.get("cwd", ""),
+            "source": s.get("source", "codex-desktop"),
         }
         for s in sessions
     ]
@@ -360,3 +363,27 @@ def codex_export(req: CodexExportRequest):
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
+
+
+class CodexWriteRequest(BaseModel):
+    root_idx: int = 0
+    account: str
+    session_ids: list[str]
+
+
+@app.post("/api/codex/write")
+def codex_write(req: CodexWriteRequest):
+    """Write Claude Code sessions into Codex desktop app SQLite database."""
+    codex_dirs = find_codex_dirs()
+    if not codex_dirs:
+        raise HTTPException(404, "No Codex installation found (~/.codex not found)")
+
+    root = _get_root(req.root_idx)
+    sessions = _sessions_by_ids(root, req.account, req.session_ids)
+    if not sessions:
+        raise HTTPException(404, "No matching sessions found")
+
+    results = write_claude_sessions_to_codex(
+        sessions, get_transcript_root(), codex_dirs[0]
+    )
+    return {"results": results}
