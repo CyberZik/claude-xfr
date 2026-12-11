@@ -179,3 +179,127 @@ def import_cmd(zip_file: str, root_idx: int, account: str, overwrite: bool) -> N
     err = sum(1 for r in results if r["status"] == "error")
     skipped = sum(1 for r in results if r["status"] == "skipped")
     click.echo(f"\n  ✓ Import: {ok} ok, {skipped} skipped, {err} failed")
+
+
+# ---------------------------------------------------------------------------
+# Codex commands
+# ---------------------------------------------------------------------------
+
+@cli.command("codex-list")
+def codex_list() -> None:
+    """List Codex CLI sessions found on this machine."""
+    from claude_xfr.core import find_codex_sessions, find_codex_history_dirs
+
+    dirs = find_codex_history_dirs()
+    if not dirs:
+        click.echo("No Codex CLI history directories found.", err=True)
+        raise SystemExit(1)
+
+    sessions = find_codex_sessions()
+    if not sessions:
+        click.echo("No Codex sessions found.", err=True)
+        return
+
+    click.echo(f"\n  Found {len(sessions)} Codex session(s):\n")
+    for s in sessions:
+        date = s.get("last_activity_at", "?")[:10]
+        title = s.get("title", "?")[:60]
+        n = s.get("message_count", "?")
+        click.echo(f"  {date}  {n:>4} msgs  {title}")
+    click.echo()
+
+
+@cli.command("codex-import")
+@click.option("--root", "root_idx", default=0, show_default=True)
+@click.option("--account", "-a", required=True, help="Destination Claude account UUID (prefix ok).")
+@click.option("--limit", default=0, type=int, show_default=True,
+              help="Max sessions to import (0 = all).")
+def codex_import(root_idx: int, account: str, limit: int) -> None:
+    """Import Codex CLI sessions into a Claude Code account."""
+    from claude_xfr.core import (
+        find_cards_roots, list_accounts, find_codex_sessions,
+        import_codex_sessions, get_transcript_root,
+    )
+
+    roots = find_cards_roots()
+    if not roots:
+        click.echo("No Claude session storage found.", err=True)
+        raise SystemExit(1)
+
+    root = roots[min(root_idx, len(roots) - 1)]
+    accounts = list_accounts(root)
+    dest_org = None
+    for acc in accounts:
+        if acc["uuid"].startswith(account) and acc["orgs"]:
+            account = acc["uuid"]
+            dest_org = acc["orgs"][0]
+            break
+    if dest_org is None:
+        dest_org = "00000000-0000-0000-0000-000000000000"
+
+    codex_sessions = find_codex_sessions()
+    if not codex_sessions:
+        click.echo("No Codex sessions found.", err=True)
+        raise SystemExit(1)
+
+    if limit > 0:
+        codex_sessions = codex_sessions[:limit]
+
+    def progress(title: str, cur: int, total: int) -> None:
+        click.echo(f"  [{cur}/{total}] {title[:60]}", err=True)
+
+    results = import_codex_sessions(
+        codex_sessions, root, account, dest_org, get_transcript_root(), progress_cb=progress
+    )
+    ok = sum(1 for r in results if r["status"] == "ok")
+    err = sum(1 for r in results if r["status"] == "error")
+    click.echo(f"\n  ✓ Codex import: {ok} ok, {err} failed")
+
+
+@cli.command("codex-export")
+@click.option("--root", "root_idx", default=0, show_default=True)
+@click.option("--account", "-a", required=True, help="Source Claude account UUID (prefix ok).")
+@click.option("--out-dir", "out_dir", default=None,
+              help="Output directory for Codex JSON files (default: ~/Downloads/codex_export_<ts>/).")
+@click.option("--session", "-s", "session_ids", multiple=True,
+              help="Session IDs to export (repeatable). Omit for all.")
+def codex_export(root_idx: int, account: str, out_dir: str | None, session_ids: tuple) -> None:
+    """Export Claude Code sessions as Codex CLI JSON format."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from claude_xfr.core import (
+        find_cards_roots, discover_sessions, get_transcript_root, export_claude_to_codex,
+    )
+
+    roots = find_cards_roots()
+    if not roots:
+        click.echo("No Claude session storage found.", err=True)
+        raise SystemExit(1)
+
+    root = roots[min(root_idx, len(roots) - 1)]
+    sessions = discover_sessions(root)
+    sessions = [s for s in sessions if s.account_uuid.startswith(account)]
+
+    if session_ids:
+        id_set = set(session_ids)
+        sessions = [s for s in sessions if s.session_id in id_set]
+
+    if not sessions:
+        click.echo("No matching sessions found.", err=True)
+        raise SystemExit(1)
+
+    if out_dir is None:
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+        out_dir = str(Path.home() / "Downloads" / f"codex_export_{ts}")
+
+    out_path = Path(out_dir)
+
+    def progress(title: str, cur: int, total: int) -> None:
+        click.echo(f"  [{cur}/{total}] {title[:60]}", err=True)
+
+    results = export_claude_to_codex(sessions, get_transcript_root(), out_path, progress_cb=progress)
+    ok = sum(1 for r in results if r["status"] == "ok")
+    skipped = sum(1 for r in results if r["status"] == "skipped")
+    click.echo(f"\n  ✓ Codex export: {ok} JSON files → {out_path}")
+    if skipped:
+        click.echo(f"     {skipped} session(s) skipped (no transcript)")

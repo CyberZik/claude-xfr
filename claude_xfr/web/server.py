@@ -29,6 +29,10 @@ from claude_xfr.core import (
     list_accounts,
     move_sessions,
     read_current_account,
+    find_codex_sessions,
+    find_codex_history_dirs,
+    import_codex_sessions,
+    export_claude_to_codex,
 )
 from claude_xfr import __version__
 
@@ -270,3 +274,89 @@ async def import_sessions(
         Path(tmp.name).unlink(missing_ok=True)
 
     return {"results": results}
+
+
+# ── Codex routes ──────────────────────────────────────────────────────────────
+
+class CodexImportRequest(BaseModel):
+    dest_root_idx: int = 0
+    dest_account: str
+    dest_org: Optional[str] = None
+    limit: int = 0  # 0 = all
+
+
+class CodexExportRequest(BaseModel):
+    root_idx: int = 0
+    account: str
+    session_ids: list[str]
+
+
+@app.get("/api/codex/sessions")
+def get_codex_sessions():
+    """List Codex CLI sessions found on this machine."""
+    dirs = [str(d) for d in find_codex_history_dirs()]
+    sessions = find_codex_sessions()
+    result = [
+        {
+            "title": s["title"],
+            "message_count": s["message_count"],
+            "created_at": s["created_at"],
+            "last_activity_at": s["last_activity_at"],
+            "cwd": s["cwd"],
+            "path": str(s["path"]),
+        }
+        for s in sessions
+    ]
+    return {"history_dirs": dirs, "sessions": result, "total": len(result)}
+
+
+@app.post("/api/codex/import")
+def codex_import(req: CodexImportRequest):
+    """Import Codex CLI sessions into a Claude Code account."""
+    dst_root = _get_root(req.dest_root_idx)
+    resolved_org = _resolve_dest_org(dst_root, req.dest_account, req.dest_org)
+
+    codex_sessions = find_codex_sessions()
+    if not codex_sessions:
+        raise HTTPException(404, "No Codex sessions found on this machine")
+
+    if req.limit > 0:
+        codex_sessions = codex_sessions[:req.limit]
+
+    results = import_codex_sessions(
+        codex_sessions, dst_root, req.dest_account, resolved_org, get_transcript_root()
+    )
+    return {"results": results}
+
+
+@app.post("/api/codex/export")
+def codex_export(req: CodexExportRequest):
+    """Export Claude Code sessions as Codex CLI JSON format (zipped)."""
+    root = _get_root(req.root_idx)
+    sessions = _sessions_by_ids(root, req.account, req.session_ids)
+
+    if not sessions:
+        raise HTTPException(404, "No matching sessions found")
+
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    fname = f"codex_sessions_{ts}.zip"
+
+    tmp_dir = Path(tempfile.mkdtemp())
+    zip_path = tmp_dir / "export.zip"
+    out_dir = tmp_dir / "sessions"
+
+    try:
+        export_claude_to_codex(sessions, get_transcript_root(), out_dir)
+        import zipfile
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            for f in out_dir.iterdir():
+                zf.write(f, f.name)
+        data = zip_path.read_bytes()
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
