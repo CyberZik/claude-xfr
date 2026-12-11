@@ -25,7 +25,6 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "textual>=8.0.0",
     "click>=8.1.0",
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
@@ -47,5 +46,4 @@ Changelog = "https://github.com/cyberzik/claude-xfr/blob/main/CHANGELOG.md"
 include = ["claude_xfr*"]
 
 [tool.setuptools.package-data]
-"claude_xfr.tui" = ["*.tcss"]
 "claude_xfr.web.static" = ["*.html", "*.css", "*.js"]

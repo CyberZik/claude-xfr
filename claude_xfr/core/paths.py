@@ -33,12 +33,19 @@ def find_cards_roots() -> list[Path]:
     if PLATFORM == "Windows":
         local = Path(os.environ.get("LOCALAPPDATA", ""))
         appdata = Path(os.environ.get("APPDATA", ""))
+        seen: set[str] = set()
+
+        def _add(p: Path) -> None:
+            if p.is_dir() and not p.is_symlink():
+                key = str(p.resolve()).lower()
+                if key not in seen:
+                    seen.add(key)
+                    roots.append(p)
 
         # Newer MSIX: %LOCALAPPDATA%\Claude-Data\claude_*\claude-code-sessions
         if local.is_dir():
             for p in sorted(local.glob("Claude-Data/claude_*/claude-code-sessions")):
-                if p.is_dir():
-                    roots.append(p)
+                _add(p)
 
         # Older MSIX: %LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\claude-code-sessions
         if local.is_dir():
@@ -47,13 +54,10 @@ def find_cards_roots() -> list[Path]:
                     "Packages/Claude_*/LocalCache/Roaming/Claude/claude-code-sessions"
                 )
             ):
-                if p.is_dir():
-                    roots.append(p)
+                _add(p)
 
-        # Win32: %APPDATA%\Claude\claude-code-sessions
-        win32_root = appdata / "Claude" / "claude-code-sessions"
-        if win32_root.is_dir():
-            roots.append(win32_root)
+        # Win32: %APPDATA%\Claude\claude-code-sessions (appended last)
+        _add(appdata / "Claude" / "claude-code-sessions")
 
     elif PLATFORM == "Darwin":
         mac_root = (

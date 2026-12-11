@@ -1,8 +1,6 @@
 """CLI entry point for Claude XFR."""
 from __future__ import annotations
 
-import sys
-
 import click
 
 from claude_xfr import __version__
@@ -17,21 +15,7 @@ from claude_xfr import __version__
 @click.pass_context
 def cli(ctx: click.Context) -> None:
     if ctx.invoked_subcommand is None:
-        # Default to TUI when no sub-command given
-        ctx.invoke(tui)
-
-
-@cli.command()
-def tui() -> None:
-    """Launch the polished Terminal User Interface (default)."""
-    try:
-        from claude_xfr.tui.app import ClaudeXFRApp
-    except ImportError as exc:
-        click.echo(f"TUI requires 'textual'. Install it: pip install textual", err=True)
-        raise SystemExit(1) from exc
-
-    app = ClaudeXFRApp()
-    app.run()
+        ctx.invoke(web)
 
 
 @cli.command()

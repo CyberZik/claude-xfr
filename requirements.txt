@@ -1,5 +1,4 @@
 # Core runtime dependencies
-textual>=8.0.0
 click>=8.1.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0

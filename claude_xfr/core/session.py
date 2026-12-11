@@ -90,6 +90,9 @@ def _parse_ts(value) -> Optional[datetime]:
 
 def parse_card(path: Path) -> Optional[Session]:
     """Parse a session card JSON file. Returns None if the file is invalid."""
+    if path.is_symlink():
+        return None
+
     try:
         with open(path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
@@ -103,28 +106,60 @@ def parse_card(path: Path) -> Optional[Session]:
     if not cli_id:
         return None
 
+    # sessionId in the file must match the filename stem
     sid = data.get("sessionId") or path.stem
+    if sid != path.stem:
+        sid = path.stem  # trust the filename; card may have been renamed
+
+    title = (data.get("title") or "(untitled)")[:250]
+    cwd = (data.get("cwd") or data.get("originCwd") or "")[:1000]
+
+    # Check scheduled-tasks registry file for this session
+    sched_in_registry = _session_in_scheduled_tasks(path, sid, cli_id)
 
     return Session(
         path=path,
         session_id=sid,
         cli_session_id=cli_id,
-        title=data.get("title") or "(untitled)",
-        cwd=data.get("cwd") or data.get("originCwd") or "",
+        title=title,
+        cwd=cwd,
         created_at=_parse_ts(data.get("createdAt")),
-        last_activity_at=_parse_ts(data.get("lastActivityAt")),
+        last_activity_at=_parse_ts(data.get("lastActivityAt")) or _mtime_dt(path),
         is_archived=bool(data.get("isArchived", False)),
         parent_session_id=data.get("forkedFromSessionId"),
-        scheduled_task_id=data.get("scheduledTaskId"),
+        scheduled_task_id=data.get("scheduledTaskId") or (sid if sched_in_registry else None),
         notify_session_id=data.get("notifySessionId"),
         raw=data,
     )
 
 
+def _mtime_dt(path: Path) -> Optional[datetime]:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime)
+    except Exception:
+        return None
+
+
+def _session_in_scheduled_tasks(card_path: Path, session_id: str, cli_session_id: str) -> bool:
+    """Return True if this session appears in the sibling scheduled-tasks.json."""
+    st_file = card_path.parent / "scheduled-tasks.json"
+    if not st_file.exists():
+        return False
+    try:
+        text = st_file.read_text(encoding="utf-8-sig", errors="replace")
+        return session_id in text or cli_session_id in text
+    except Exception:
+        return False
+
+
 def discover_sessions(cards_root: Path) -> list[Session]:
     """Discover all valid session cards under a cards root directory."""
+    if not cards_root.is_dir() or cards_root.is_symlink():
+        return []
     sessions: list[Session] = []
     for card_path in sorted(cards_root.rglob("local_*.json")):
+        if card_path.is_symlink():
+            continue
         if CARD_RE.match(card_path.name):
             session = parse_card(card_path)
             if session is not None:
@@ -178,11 +213,19 @@ def read_current_account(claude_json: Path) -> Optional[str]:
 
 
 def find_transcript(cli_session_id: str, transcript_root: Path) -> Optional[Path]:
-    """Locate the .jsonl transcript for a given CLI session ID."""
-    # Direct path: <root>/<cli_session_id>.jsonl
+    """Locate the .jsonl transcript for a given CLI session ID.
+
+    Claude stores transcripts at ~/.claude/projects/<encoded_cwd>/<cli_id>.jsonl.
+    We use a two-level glob (not rglob) matching the actual layout.
+    """
+    if not transcript_root.is_dir():
+        return None
+    # Two-level: <root>/<project_dir>/<cli_session_id>.jsonl
+    for match in transcript_root.glob(f"*/{cli_session_id}.jsonl"):
+        if not match.is_symlink():
+            return match
+    # Fallback: direct at root level (some versions)
     direct = transcript_root / f"{cli_session_id}.jsonl"
-    if direct.exists():
+    if direct.exists() and not direct.is_symlink():
         return direct
-    # Search in subdirectories (Claude stores them under encoded project folders)
-    matches = list(transcript_root.rglob(f"{cli_session_id}.jsonl"))
-    return matches[0] if matches else None
+    return None

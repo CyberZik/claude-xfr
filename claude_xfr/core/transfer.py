@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from .safety import sha256_file, verify_copy
-from .session import Session, find_transcript
+from .session import Session, find_transcript, discover_sessions
 
 MANIFEST_VERSION = "1.0"
 
@@ -56,6 +56,24 @@ def _make_job_dir(jobs_dir: Path) -> Path:
 
 # ── single-session operations ─────────────────────────────────────────────────
 
+def _check_cli_id_conflict(cli_session_id: str, dest_root: Path, dest_account: str) -> bool:
+    """Return True if any existing card at the destination already uses this cliSessionId."""
+    account_dir = dest_root / dest_account
+    if not account_dir.is_dir():
+        return False
+    for card in account_dir.rglob("local_*.json"):
+        if card.is_symlink():
+            continue
+        try:
+            import json as _json
+            data = _json.loads(card.read_text(encoding="utf-8-sig", errors="replace"))
+            if data.get("cliSessionId") == cli_session_id:
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def copy_session(
     session: Session,
     dest_root: Path,
@@ -80,6 +98,13 @@ def copy_session(
             raise SafetyError(
                 f"Destination already exists and differs: {dst}\n"
                 "Use overwrite=True to replace it."
+            )
+    elif not overwrite:
+        # Check that no other card at the destination already uses the same cliSessionId
+        if _check_cli_id_conflict(session.cli_session_id, dest_root, dest_account):
+            raise SafetyError(
+                f"A card at the destination already references cliSessionId "
+                f"{session.cli_session_id}. Use overwrite=True to force."
             )
 
     _atomic_copy(session.path, dst)
@@ -170,6 +195,26 @@ def undo_move(job_dir: Path) -> None:
 
 # ── bulk operations ───────────────────────────────────────────────────────────
 
+def _topological_order(sessions: list[Session]) -> list[Session]:
+    """Sort sessions so parents always precede their forked children."""
+    by_id = {s.session_id: s for s in sessions}
+    ordered: list[Session] = []
+    visited: set[str] = set()
+
+    def visit(s: Session) -> None:
+        if s.session_id in visited:
+            return
+        parent_id = s.parent_session_id
+        if parent_id and parent_id in by_id:
+            visit(by_id[parent_id])
+        visited.add(s.session_id)
+        ordered.append(s)
+
+    for s in sessions:
+        visit(s)
+    return ordered
+
+
 def copy_sessions(
     sessions: list[Session],
     dest_root: Path,
@@ -179,11 +224,12 @@ def copy_sessions(
     overwrite: bool = False,
     progress_cb: Optional[Callable[[str, int, int], None]] = None,
 ) -> list[dict]:
-    """Copy multiple sessions. Returns a results list."""
+    """Copy multiple sessions (parents before children). Returns a results list."""
+    ordered = _topological_order(sessions)
     results = []
-    for i, s in enumerate(sessions):
+    for i, s in enumerate(ordered):
         if progress_cb:
-            progress_cb(s.title, i + 1, len(sessions))
+            progress_cb(s.title, i + 1, len(ordered))
         try:
             dst = copy_session(s, dest_root, dest_account, dest_org, jobs_dir, overwrite)
             results.append({"title": s.title, "status": "ok", "path": str(dst)})
@@ -200,11 +246,12 @@ def move_sessions(
     jobs_dir: Path,
     progress_cb: Optional[Callable[[str, int, int], None]] = None,
 ) -> list[dict]:
-    """Move multiple sessions. Returns a results list."""
+    """Move multiple sessions (parents before children). Returns a results list."""
+    ordered = _topological_order(sessions)
     results = []
-    for i, s in enumerate(sessions):
+    for i, s in enumerate(ordered):
         if progress_cb:
-            progress_cb(s.title, i + 1, len(sessions))
+            progress_cb(s.title, i + 1, len(ordered))
         try:
             dst = move_session(s, dest_root, dest_account, dest_org, jobs_dir)
             results.append({"title": s.title, "status": "ok", "path": str(dst)})
